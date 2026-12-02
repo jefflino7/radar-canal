@@ -1,0 +1,1228 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Radar do Canal – DUIMP</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Inter+Tight:wght@300;500;700&family=Playfair+Display:wght@500&display=swap" rel="stylesheet">
+<style>
+/* VOICE: painel de operação claro, calmo e preciso
+   IDEA: a tela de um radar de controle — cada DUIMP é um ponto que se aproxima do centro
+   PICTURE: radar claro animado com os pontos + contagem grande da próxima revelação
+   COLOUR/TYPE: fundo branco-azulado, tinta azul-marinho, acentos azul e roxo (marca JL); Inter Tight + Inter
+   LAYOUT: tela cheia — topo, faixa do radar, formulário à esquerda e cartões em grade */
+:root{color-scheme:light;
+  --bg:#f3f5fb;--panel:#ffffff;--panel2:#f1f3fa;--line:#e2e6f2;--ink:#18203f;--muted:#5f6787;
+  --azul:#3557e0;--roxo:#7247e6;--grad:linear-gradient(120deg,#3557e0,#7247e6);
+  --verde:#14975a;--amarelo:#c98a00;--vermelho:#d93636;--cinza:#7c8299;
+  --sh:0 1px 2px rgba(24,32,63,.05),0 6px 20px rgba(24,32,63,.06)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;font:15px/1.5 Inter,system-ui,sans-serif;color:var(--ink);overflow-x:clip;
+  background:radial-gradient(1100px 420px at 10% -12%,rgba(53,87,224,.10),transparent 65%),radial-gradient(900px 420px at 100% -10%,rgba(114,71,230,.09),transparent 65%),var(--bg);background-attachment:fixed}
+.wrap{padding:0 clamp(16px,2.4vw,40px)}
+.top{display:flex;align-items:center;gap:14px;padding:18px 0;flex-wrap:wrap}
+.mono{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font:500 18px "Playfair Display",Didot,Georgia,serif;color:#fff;background:var(--grad);box-shadow:0 6px 16px rgba(83,80,230,.3)}
+.top h1{margin:0;font:700 21px/1.1 "Inter Tight",Inter,sans-serif;letter-spacing:-.01em}
+.top p{margin:2px 0 0;color:var(--muted);font-size:13px}
+.top .sp{flex:1}
+.clock{text-align:right;font-variant-numeric:tabular-nums}
+.clock b{font:600 22px "Inter Tight",sans-serif;display:block}
+.clock span{font-size:12px;color:var(--muted);text-transform:capitalize}
+button,.btn{font:500 14px Inter,sans-serif;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:9px 14px;cursor:pointer;transition:.15s;min-height:40px;text-decoration:none;display:inline-flex;align-items:center;gap:6px}
+button:hover,.btn:hover{border-color:#c5cbe3;background:#f8f9fd}
+button:focus-visible,.btn:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--roxo);outline-offset:2px}
+button.primary{background:var(--grad);border:0;color:#fff;font-weight:600;width:100%;justify-content:center;min-height:46px;box-shadow:0 8px 20px rgba(83,80,230,.28)}
+button.primary:hover{filter:brightness(1.06)}
+button.sm,.btn.sm{font-size:13px;padding:6px 10px;min-height:34px;border-radius:8px}
+.btn.mail{background:#eef2ff;border-color:#c9d3ff;color:var(--azul);font-weight:600}
+.btn.mail.sent{background:#e8f6ef;border-color:#bfe5d0;color:var(--verde)}
+input,textarea,select{width:100%;font:16px Inter,sans-serif;color:var(--ink);background:#fbfcff;border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+textarea{min-height:110px;resize:vertical;font-size:14px}
+input::placeholder,textarea::placeholder{color:#9aa1bd}
+label{display:block;font-size:12.5px;color:var(--muted);margin:12px 0 5px;font-weight:500}
+.hint{font-size:12.5px;color:var(--muted);margin-top:6px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:20px;box-shadow:var(--sh)}
+.card h2{margin:0 0 4px;font:600 16px "Inter Tight",sans-serif}
+.hero{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:18px;margin-bottom:18px}
+.radarBox{display:grid;grid-template-columns:auto minmax(0,1fr);gap:clamp(18px,3vw,44px);align-items:center;padding:clamp(14px,1.8vw,24px)}
+.radar{--r:clamp(150px,14vw,210px);width:var(--r);height:var(--r);border-radius:50%;position:relative;overflow:hidden;
+  background:repeating-radial-gradient(circle,transparent 0 calc(var(--r)/8 - 1px),rgba(165,180,252,.32) calc(var(--r)/8 - 1px) calc(var(--r)/8)),radial-gradient(circle,#3d42c2 0,#292c8f 65%,#1c1e66 100%);
+  border:4px solid #e3e6ff;box-shadow:0 10px 34px rgba(79,70,229,.35)}
+.radar::before,.radar::after{content:"";position:absolute;background:rgba(165,180,252,.22)}
+.rlab{position:absolute;left:50%;transform:translate(5px,-100%);font-size:10px;line-height:1;color:rgba(199,210,254,.75);z-index:1;pointer-events:none;white-space:nowrap}
+.radar::before{left:50%;top:0;bottom:0;width:1px}.radar::after{top:50%;left:0;right:0;height:1px}
+.sweep{position:absolute;inset:0;border-radius:50%;background:conic-gradient(from 0deg,rgba(103,232,249,.55),rgba(103,232,249,.10) 40deg,transparent 70deg);animation:gira 4s linear infinite}
+@keyframes gira{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.sweep{animation-duration:8s}.blip.now{animation:none}}
+.blip{position:absolute;width:13px;height:13px;margin:-6.5px 0 0 -6.5px;border-radius:50%;background:#60a5fa;border:2px solid #fff;box-shadow:0 0 10px rgba(96,165,250,.8);z-index:2}
+.blip.soon{background:#fbbf24;box-shadow:0 0 12px rgba(251,191,36,.9)}
+.blip.now{background:#f87171;box-shadow:0 0 14px rgba(248,113,113,.95);animation:pulsa 1s ease-in-out infinite}
+@keyframes pulsa{50%{transform:scale(1.4)}}
+.zapRow{display:grid;grid-template-columns:1.1fr 1.1fr 1fr auto;gap:6px;align-items:center;margin-top:8px}
+.zapRow input{width:100%}.zapEv{grid-column:1/-1;display:flex;gap:14px;flex-wrap:wrap;font-size:12.5px;color:var(--muted);padding:2px 2px 8px;border-bottom:1px solid var(--line)}
+.zapEv label{display:flex;gap:5px;align-items:center;margin:0}.zapEv input{width:auto}
+@media (max-width:760px){.zapRow{grid-template-columns:1fr 1fr}}
+/* e-mail de Nota Fiscal */
+.nfBox{width:min(720px,100%)}
+.nfGrid{display:grid;grid-template-columns:1fr 1fr;gap:10px 14px;padding:14px 0 4px}
+.nfGrid label{display:block;font-size:12px;font-weight:600;color:var(--muted);margin-bottom:4px}
+.nfGrid input{width:100%}.nfGrid .full{grid-column:1/-1}
+.nfDrop{grid-column:1/-1;border:2px dashed #c7cdf0;border-radius:12px;padding:14px;text-align:center;color:#6b7290;font-size:13px;cursor:pointer;background:#fafbff}
+.nfDrop.on{border-color:#3d42c2;background:#eef0ff}
+.nfFiles{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px}
+.nfFiles span{background:#eef0ff;border-radius:8px;padding:4px 8px;font-size:12.5px;display:inline-flex;gap:6px;align-items:center}
+.nfFiles b{cursor:pointer;color:#d93636}
+.nfChk{grid-column:1/-1;font-size:12.5px;color:var(--muted);display:flex;gap:6px;align-items:center}
+.nfChk input{width:auto}
+.icmsp{display:inline-block;margin-left:6px;font-size:11px;font-weight:700;color:#1d6b3a;background:#e8f6ee;border-radius:6px;padding:1px 6px;text-decoration:none;vertical-align:middle}
+@media (max-width:760px){.nfGrid{grid-template-columns:1fr}}
+/* pop-up de pendências */
+.pendOv{position:fixed;inset:0;background:rgba(20,24,60,.38);backdrop-filter:blur(2px);z-index:900;display:none;align-items:center;justify-content:center;padding:20px}
+.pendOv.on{display:flex}
+.pendBox{background:#fff;border-radius:18px;box-shadow:0 24px 60px rgba(20,24,60,.35);width:min(640px,100%);max-height:86vh;display:flex;flex-direction:column;overflow:hidden;animation:pendIn .2s ease-out}
+@keyframes pendIn{from{transform:translateY(12px);opacity:0}}
+.pendHd{display:flex;align-items:center;gap:12px;padding:18px 22px;background:linear-gradient(120deg,#3d42c2,#292c8f);color:#fff}
+.pendHd b{font-size:17px}.pendHd small{display:block;opacity:.8;font-size:12.5px;margin-top:2px}
+.pendHd .x{margin-left:auto;background:rgba(255,255,255,.15);color:#fff;border:0;border-radius:8px;width:32px;height:32px;font-size:16px;cursor:pointer}
+.pendBd{overflow:auto;padding:8px 22px 4px}
+.pendGr{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;margin:14px 0 6px}
+.pendGr.c{color:#d93636}.pendGr.i{color:#b45309}.pendGr.s{color:#6b7290}
+.pendIt{border:1px solid #e6e9f5;border-radius:12px;padding:11px 13px;margin-bottom:8px}
+.pendIt .t{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}.pendIt .t b{font-size:14.5px}
+.pendIt .m{font-size:12.5px;color:#6b7290;margin-top:2px}
+.pendIt .a{display:flex;gap:6px;flex-wrap:wrap;margin-top:9px;align-items:center}
+.pendIt .cor{border:0;color:#fff;font-weight:600;border-radius:8px;padding:6px 11px;cursor:pointer;font-size:12.5px}
+.pendFt{display:flex;gap:10px;align-items:center;padding:14px 22px;border-top:1px solid #eef0f7;background:#fafbff}
+.pendFt span{font-size:12px;color:#6b7290;margin-right:auto}
+.pendBox button,.pendBox .btn{width:auto;flex:none;white-space:nowrap;padding:7px 14px;font-size:13px}.pendHd .x{padding:0}
+
+.center{position:absolute;left:50%;top:50%;width:8px;height:8px;margin:-4px;border-radius:50%;background:#fff;box-shadow:0 0 8px #fff;z-index:2}
+.next small{display:block;color:var(--muted);font-size:13px;font-weight:500;margin-bottom:6px}
+.next .big{font:300 clamp(40px,4.6vw,66px)/1 "Inter Tight",sans-serif;font-variant-numeric:tabular-nums;letter-spacing:-.02em;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent;white-space:nowrap}
+.next .who{margin-top:12px;font:600 18px "Inter Tight",sans-serif}
+.next .sub{color:var(--muted);font-size:14px;margin-top:2px}
+.legend{display:flex;gap:14px;flex-wrap:wrap;margin-top:16px;font-size:12px;color:var(--muted)}
+.legend i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;vertical-align:middle}
+.side{display:grid;gap:18px;grid-template-rows:auto 1fr}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.stat{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:12px 16px;box-shadow:var(--sh)}
+.stat b{font:600 28px/1 "Inter Tight",sans-serif;display:block}
+.stat span{font-size:12.5px;color:var(--muted)}
+.install{display:flex;flex-direction:column;justify-content:center;gap:10px;background:linear-gradient(135deg,#eef2ff,#f3eeff);border-color:#d9d6fb}
+.install .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.bm{display:inline-flex;align-items:center;gap:8px;padding:10px 18px;border-radius:99px;background:var(--grad);color:#fff;text-decoration:none;font-weight:600;cursor:grab;box-shadow:0 8px 20px rgba(83,80,230,.3)}
+.main{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;padding-bottom:28px}
+.form{padding:0}
+.psum{cursor:pointer;list-style:none;padding:14px 20px;font:600 15px "Inter Tight",sans-serif;display:flex;align-items:center;gap:10px}
+.psum::-webkit-details-marker{display:none}
+.psum::before{content:"+";display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--grad);color:#fff;font-weight:700}
+#painel[open] .psum::before{content:"–"}
+#painel[open] .psum{border-bottom:1px solid var(--line)}
+.pgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px;padding:18px 20px 20px}
+.pgrid .alerts,.pgrid details.mails{margin-top:0;padding-top:0;border-top:0}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.detect{display:none;font-size:13px;margin-top:8px;padding:8px 10px;border-radius:8px;background:#eef2ff;color:var(--azul)}
+.msg{display:none;font-size:13px;margin-top:10px;padding:8px 10px;border-radius:8px;background:#fdecec;color:#a12a2a}
+.alerts{margin-top:18px;padding-top:16px;border-top:1px solid var(--line)}
+details.mails{margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}
+details.mails summary{cursor:pointer;font:600 14px "Inter Tight",sans-serif;list-style:none;display:flex;justify-content:space-between;align-items:center}
+details.mails summary::after{content:"▾";color:var(--muted)}
+details.mails[open] summary::after{content:"▴"}
+.tag{display:inline-block;font-size:11px;font-weight:700;padding:2px 7px;border-radius:6px;margin-right:6px}
+.tag.ae{background:#e6efff;color:#2b55c9}.tag.ma{background:#e3f4f7;color:#0f7487}
+.bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:14px}
+.bar input{max-width:360px;background:#fff}
+.bar .sp{flex:1}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:14px}
+.item{position:relative;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px 16px 14px 20px;overflow:hidden;transition:.2s;box-shadow:var(--sh)}
+.item:hover{border-color:#c9cff0;transform:translateY(-1px)}
+.item::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--cor,var(--azul))}
+.item.soon{--cor:var(--amarelo)} .item.now{--cor:var(--vermelho);border-color:#f2b4b4;box-shadow:0 0 0 3px rgba(217,54,54,.12)}
+.item.done{--cor:var(--cinza)} .item.c-verde{--cor:var(--verde)} .item.c-amarelo{--cor:var(--amarelo)} .item.c-vermelho{--cor:var(--vermelho)} .item.c-cinza{--cor:var(--cinza)}
+.ihead{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+.num{font:600 16px "Inter Tight",sans-serif;font-variant-numeric:tabular-nums;letter-spacing:.01em}
+.meta{font-size:13px;color:var(--muted);margin-top:2px}
+.pill{display:inline-block;font-size:11px;padding:3px 9px;border-radius:99px;font-weight:600;white-space:nowrap;background:var(--panel2);color:var(--muted)}
+.count{font:500 30px/1 "Inter Tight",sans-serif;font-variant-numeric:tabular-nums;margin:14px 0 2px;color:var(--cor,var(--ink));white-space:nowrap}
+.item:not([class*="c-"]):not(.soon):not(.now):not(.done) .count{color:var(--ink)}
+.count small{font:400 12px Inter,sans-serif;color:var(--muted);margin-left:8px}
+.prog{height:5px;border-radius:5px;background:var(--panel2);margin:10px 0 12px;overflow:hidden}
+.prog i{display:block;height:100%;background-image:var(--grad)}
+.item.soon .prog i,.item.now .prog i,.item[class*="c-"] .prog i,.item.done .prog i{background:var(--cor)}
+.when{font-size:13px;color:var(--muted)} .when b{color:var(--ink);font-weight:600}
+.quick{display:grid;grid-template-columns:1fr 1fr auto;gap:6px;margin-top:10px}
+.quick input{font-size:14px;padding:7px 9px}
+.actions{display:flex;gap:6px;margin-top:12px;flex-wrap:wrap}
+.actions select{width:auto;font-size:13px;padding:5px 8px;min-height:34px;border-radius:8px}
+.empty{grid-column:1/-1;text-align:center;color:var(--muted);padding:56px 16px;border:1px dashed #cdd3ea;border-radius:16px;background:#fff}
+.empty b{display:block;color:var(--ink);font:600 18px "Inter Tight",sans-serif;margin-bottom:6px}
+.banner{display:none;align-items:center;gap:12px;background:var(--vermelho);color:#fff;padding:14px 18px;border-radius:14px;margin-bottom:16px;font-weight:600;box-shadow:0 10px 24px rgba(217,54,54,.25)}
+.banner button{margin-left:auto;background:#fff;color:#b91c1c;border:0}
+.toast{position:fixed;right:24px;bottom:24px;background:var(--ink);color:#fff;padding:13px 18px;border-radius:12px;font-size:14px;display:none;z-index:1000;max-width:380px;box-shadow:0 12px 30px rgba(24,32,63,.3)}
+.tblwrap{background:var(--panel);border:1px solid var(--line);border-radius:16px;box-shadow:var(--sh);overflow:auto;max-height:calc(100vh - 140px)}
+.tbl{width:100%;border-collapse:separate;border-spacing:0;font-size:14px}
+.tbl th{position:sticky;top:0;z-index:1;background:#f7f8fc;color:var(--muted);font-weight:600;font-size:12.5px;text-align:left;padding:11px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+.tbl td{padding:9px 10px;border-bottom:1px solid #edf0f7;vertical-align:middle}
+.tbl tbody tr:last-child td{border-bottom:0}
+.tbl tbody tr:hover td{background:#f9faff}
+.tbl .r{text-align:right}.tbl .nw{white-space:nowrap}.muted{color:var(--muted)}
+.tbl td.st{width:14px;padding-right:0}
+.dot{display:block;width:10px;height:10px;border-radius:50%;background:var(--cor,var(--azul))}
+.tbl tr.soon{--cor:var(--amarelo)}.tbl tr.soon td{background:#fffaf0}
+.tbl tr.now{--cor:var(--vermelho)}.tbl tr.now td{background:#fff3f3}.tbl tr.now .dot{animation:pulsa 1s infinite}
+.tbl tr.done{--cor:var(--cinza)}.tbl tr.nodate{--cor:#c5cbe3}.tbl tr.c-verde{--cor:var(--verde)}.tbl tr.c-amarelo{--cor:var(--amarelo)}.tbl tr.c-vermelho{--cor:var(--vermelho)}.tbl tr.c-cinza{--cor:var(--cinza)}
+.tbl tr[class*="c-"] td{color:var(--muted)}.tbl tr[class*="c-"] td b{color:var(--ink)}
+.mono2{font-family:"Inter Tight",Inter,sans-serif;font-variant-numeric:tabular-nums;font-weight:600;white-space:nowrap}
+.tbl .count{font:600 15px "Inter Tight",sans-serif;font-variant-numeric:tabular-nums;color:var(--cor,var(--ink))}
+.tbl tr:not(.soon):not(.now) .count{color:var(--ink)}
+.cut{display:inline-block;max-width:140px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:bottom}
+.pill.est{color:var(--amarelo);font-size:10.5px;padding:2px 7px}
+.cellin{font-size:13px;padding:6px 8px;min-width:130px;border-color:#f0c36d;background:#fffdf5}
+.selc{width:auto;font-size:13px;padding:5px 8px;min-height:32px;border-radius:8px;font-weight:600;text-transform:capitalize}
+.selc.s-verde{color:var(--verde);background:#eaf7f0;border-color:#bfe5d0}.selc.s-amarelo{color:var(--amarelo);background:#fff7e3;border-color:#f3dca0}
+.selc.s-vermelho{color:var(--vermelho);background:#fdeeee;border-color:#f2c0c0}.selc.s-cinza{color:var(--cinza);background:#f1f2f6}
+.acts{display:flex;gap:6px;align-items:center;flex-wrap:nowrap}
+.acts .btn.sm,.acts button.sm{min-height:32px;padding:5px 9px;font-size:12.5px;white-space:nowrap}
+.ic{color:var(--muted)}
+.btn.zap{color:#128c4b;background:#eafaf0;border-color:#bfe8cf;font-weight:600}
+.btn.sentg{color:var(--verde);background:#e8f6ef;border-color:#bfe5d0}
+@media (max-width:760px){.tblwrap{max-height:none}.tbl thead{display:none}.tbl tr{display:grid;grid-template-columns:1fr;padding:10px 12px;border-bottom:1px solid var(--line)}
+ .tbl td{display:flex;justify-content:space-between;gap:12px;border:0;padding:4px 0;text-align:right}.tbl td::before{content:attr(data-l);color:var(--muted);font-size:12.5px;text-align:left}
+ .tbl td.st{display:none}.cut{max-width:60vw}.acts{flex-wrap:wrap;justify-content:flex-end}}
+.indic{margin-top:16px}
+.indic h2{margin-bottom:14px}
+.igrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:22px}
+.ibox h3{margin:0 0 10px;font:600 13px Inter,sans-serif;color:var(--muted)}
+.big2{font:600 34px/1 "Inter Tight",sans-serif}
+.stack{display:flex;height:12px;border-radius:6px;overflow:hidden;background:var(--panel2);margin:10px 0 8px}
+.stack i{display:block;height:100%}
+.leg2{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12.5px;color:var(--muted)}
+.leg2 b{color:var(--ink);font-weight:600}
+.leg2 i,.irow i.sw{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px;vertical-align:middle}
+.irow{display:grid;grid-template-columns:minmax(0,1fr) 110px 34px;gap:8px;align-items:center;font-size:13px;margin-bottom:7px}
+.irow .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.irow .stack{margin:0;height:8px}
+.irow .n{text-align:right;color:var(--muted);font-variant-numeric:tabular-nums}
+.ivazio{color:var(--muted);font-size:13.5px}
+@media (max-width:1100px){.igrid{grid-template-columns:1fr 1fr}}
+@media (max-width:600px){.igrid{grid-template-columns:1fr}}
+.tv{position:fixed;inset:0;z-index:50;background:var(--bg);color:var(--ink);padding:28px 40px;overflow:auto}
+.tvtop{display:flex;align-items:center;gap:16px;margin-bottom:24px}
+.tvt{font:700 28px "Inter Tight",sans-serif}
+.tvclock{margin-left:auto;font:300 44px "Inter Tight",sans-serif;font-variant-numeric:tabular-nums}
+.tv button{background:#fff}
+.tvrow{display:grid;grid-template-columns:18px minmax(0,1.2fr) minmax(0,1.6fr) 150px 230px;gap:24px;align-items:center;padding:18px 22px;border-radius:16px;background:#fff;border:1px solid var(--line);box-shadow:var(--sh);margin-bottom:12px;font-size:22px}
+.tvrow .d{width:18px;height:18px;border-radius:50%;background:var(--azul)}
+.tvrow.soon{background:#fff8e6;border-color:#f3dca0}.tvrow.soon .d{background:var(--amarelo)}
+.tvrow.now{background:#fff0f0;border-color:#f2b4b4}.tvrow.now .d{background:var(--vermelho);animation:pulsa 1s infinite}
+.tvrow .p{font-weight:700}.tvrow .s{color:var(--muted);font-size:17px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tvrow .h{text-align:right;color:var(--ink)}
+.tvrow .c{text-align:right;font:500 44px "Inter Tight",sans-serif;font-variant-numeric:tabular-nums}
+.tvrow.soon .c{color:var(--amarelo)}.tvrow.now .c{color:var(--vermelho)}
+.tvvazio{text-align:center;color:var(--muted);font-size:26px;padding:80px 0}
+.login{position:fixed;inset:0;z-index:80;display:grid;place-items:center;padding:20px;background:radial-gradient(900px 420px at 20% -10%,rgba(53,87,224,.14),transparent 65%),var(--bg)}
+.login[hidden]{display:none}
+.lcard{width:min(400px,100%);background:#fff;border:1px solid var(--line);border-radius:20px;padding:28px;box-shadow:0 20px 50px rgba(24,32,63,.12);text-align:left}
+.lcard h2{text-align:center;margin:0;font:700 22px "Inter Tight",sans-serif}
+.lcard>p{text-align:center;margin:4px 0 8px}
+.quem{font-size:13px;color:var(--muted);max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sync{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--verde);margin-right:6px;vertical-align:middle}
+.sync.off{background:var(--amarelo)}
+.leit{font-size:12.5px;font-weight:600;color:#5f6787;background:#eef1fb;border:1px solid #dfe3ef;border-radius:99px;padding:4px 10px;white-space:nowrap}
+body.leitura .acts>:not(.icmsalerta):not(.icmsok),body.leitura .cellin,body.leitura [data-qs],body.leitura #impXls,body.leitura #limpar,body.leitura .bmres,body.leitura .pgrid>.pcol:nth-child(1),body.leitura .pgrid>.pcol:nth-child(3){display:none!important}
+body.leitura select[data-canal]{pointer-events:none;opacity:.85;background-image:none}
+body.leitura .tbl th:last-child{color:transparent}
+.tag.uf{margin-left:6px;background:#f1f2f6;color:#5f6787}.tag.ufi{background:#fff1e6;color:#b45309}
+.icmsalerta{display:inline-flex;align-items:center;font-size:12px;font-weight:700;color:#fff;background:var(--vermelho);border-radius:99px;padding:4px 10px;white-space:nowrap;animation:pulsaI 1.4s infinite}
+@keyframes pulsaI{50%{box-shadow:0 0 0 5px rgba(217,54,54,.18)}}
+.icmsok{font-size:12px;font-weight:700;color:var(--verde);background:#e8f6ef;border-radius:99px;padding:4px 10px;white-space:nowrap}
+.tbl tr.icmsrow td{background:#fff4f4}
+button.stat{display:block;text-align:left;width:100%;cursor:pointer;font:inherit;color:inherit;transition:.15s;min-height:0}
+button.stat:hover{border-color:#b9c3ee;transform:translateY(-1px);box-shadow:0 8px 22px rgba(53,87,224,.12)}
+button.stat.on{border-color:var(--azul);box-shadow:0 0 0 3px rgba(53,87,224,.15);background:#f5f7ff}
+button.stat.on span::after{content:" · filtrando";color:var(--azul);font-weight:600}
+.prox{display:flex;flex-direction:column;gap:10px}
+.proxhead{display:flex;align-items:baseline;justify-content:space-between}.proxhead h2{margin:0}
+.prow{display:grid;grid-template-columns:58px minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 10px;border-radius:10px;background:#f8f9fe;border:1px solid #eef0f7}
+.prow .ph{font:600 17px "Inter Tight",sans-serif;font-variant-numeric:tabular-nums}.prow .ph small{display:block;font:400 11px Inter;color:var(--muted)}
+.prow .pn{overflow:hidden}.prow .pn b{display:block;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.prow .pn small{display:block;color:var(--muted);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.prow .count{font:600 15px "Inter Tight",sans-serif;font-variant-numeric:tabular-nums}
+.prow.soon{background:#fff8e6;border-color:#f3dca0}.prow.soon .count,.prow.soon .ph{color:var(--amarelo)}
+.prow.now{background:#fff0f0;border-color:#f2b4b4}.prow.now .ph{color:var(--vermelho)}
+.pnow{font-weight:700;color:var(--vermelho);font-size:13px}
+.pvazio{color:var(--muted);font-size:14px;padding:10px 2px}
+.proxalertas{display:flex;gap:8px;flex-wrap:wrap;margin-top:auto}
+.palerta{font-size:12.5px;font-weight:600;border-radius:99px;padding:5px 12px;min-height:0;cursor:pointer}
+.palerta.amarelo{background:#fff8e6;border-color:#f3dca0;color:#9a6a00}.palerta.vermelho{background:#fff0f0;border-color:#f2b4b4;color:var(--vermelho)}
+.pok{font-size:12.5px;font-weight:600;color:var(--verde)}
+.umenu{position:relative}
+.ubtn{gap:8px}.ubtn .quem{max-width:240px}.ubtn .seta{color:var(--muted);font-size:11px}
+.udrop{position:absolute;right:0;top:calc(100% + 6px);z-index:30;background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:0 14px 34px rgba(24,32,63,.16);padding:6px;display:flex;flex-direction:column;gap:4px;min-width:210px}
+.udrop[hidden]{display:none}
+.udrop button{border:0;justify-content:flex-start;width:100%;background:transparent}
+.udrop button:hover{background:var(--panel2)}
+.psub{font:400 13px Inter,sans-serif;color:var(--muted)}
+.tbl tr.grp td{background:#f3f5fb;padding:8px 12px;font-size:13px;border-bottom:1px solid var(--line);cursor:default}
+.tbl tr.grp b{font-weight:700;color:var(--ink)}
+.tbl tr.grp .gc{display:inline-block;margin-left:6px;font-size:11.5px;font-weight:700;background:#fff;border:1px solid var(--line);border-radius:99px;padding:0 8px;color:var(--muted)}
+.tbl tr.g-icms td{background:#fff1f1}.tbl tr.g-icms b{color:var(--vermelho)}
+.tbl tr.g-rev{cursor:pointer}.tbl tr.g-rev td{cursor:pointer}
+.tbl tr.grp .gt{margin-left:12px;color:var(--azul);font-weight:600}
+.sit{display:inline-block;margin-top:4px;font-size:11px;font-weight:700;border-radius:99px;padding:2px 8px;white-space:nowrap}
+.sit.ok{background:#e8f6ef;color:var(--verde)}.sit.conf{background:#fff4dd;color:#9a6a00}
+.tbl .acts{flex-wrap:nowrap}
+/* ===== celular ===== */
+@media (max-width:760px){
+ .wrap,.page{padding-left:12px;padding-right:12px}
+ .tbl td{display:block;position:relative;padding:5px 0 5px 96px;text-align:right;min-height:24px}
+ .tbl td::before{position:absolute;left:0;top:6px;width:90px}
+ .tbl td[data-l="DUIMP"]{font-size:15px}
+ .tbl .acts{flex-wrap:wrap;justify-content:flex-end;gap:6px}
+ .tbl .acts .btn,.tbl .acts button{min-height:34px}
+ .tbl tr.grp{display:block;padding:0;border:0}
+ .tbl tr.grp td{display:block;padding:10px 14px;text-align:left}
+ .tbl tr.grp td::before{content:none}
+ .tbl tr:not(.grp){margin:8px 10px;border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+ .tbl td .cut{max-width:100%}
+ #modoTv,#tvBtn,.btnTv{display:none!important}
+ .psub{display:none}
+ .stat{padding:10px 12px}.stat b{font-size:24px}.stat span{font-size:12px}
+ .radar{--r:150px}
+ .next .big{font-size:44px}
+ .tools,.toolbar{gap:8px}
+ .pendOv{padding:0;align-items:flex-end}
+ .pendBox{width:100%;max-height:88vh;border-radius:18px 18px 0 0}
+ .pendFt{flex-wrap:wrap}.pendFt span{width:100%}.pendFt button{flex:1}
+ .pendIt .a{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.pendIt .cor{padding:10px 0;font-size:13px;text-align:center;justify-content:center;display:flex}.pendIt .a .btn,.pendIt .a button:not(.cor){grid-column:1/-1;text-align:center;justify-content:center}
+ .umenu #quem{max-width:52vw;overflow:hidden;text-overflow:ellipsis;display:inline-block;vertical-align:bottom;white-space:nowrap}
+}
+
+.tbl .acts .ico{min-width:34px;justify-content:center;padding:5px 8px}
+.atraso{display:inline-block;font-size:11.5px;font-weight:700;color:#fff;background:var(--vermelho);border-radius:99px;padding:3px 9px;white-space:nowrap}
+.tbl tr.late td{background:#fff7f7}
+footer{text-align:center;font-size:12px;color:#8a90ab;padding:4px 0 24px}
+@media (max-width:1100px){.hero{grid-template-columns:1fr}}
+@media (max-width:1000px){.pgrid{grid-template-columns:1fr}}
+@media (max-width:600px){.radarBox{grid-template-columns:1fr;justify-items:center;text-align:center}.legend{justify-content:center}.stat b{font-size:26px}.grid{grid-template-columns:1fr}.clock{display:none}.quick{grid-template-columns:1fr 1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="mono">JL</div>
+    <div><h1>Radar do Canal</h1><p>Revelação do canal das DUIMPs, em tempo real</p></div>
+    <span class="sp"></span>
+    <button class="sm" id="instalar" style="display:none;background:var(--grad);color:#fff;border:0;font-weight:600">Instalar app do Windows</button>
+    <span class="leit" id="leit" hidden>👁 Somente visualização</span>
+    <button class="sm" id="tvBtn" title="Tela cheia para monitor do operacional">Modo TV</button>
+    <div class="umenu"><button class="sm ubtn" id="ubtn" type="button"><span class="quem" id="quem"></span><span class="seta">▾</span></button>
+      <div class="udrop" id="udrop" hidden><button class="sm" id="perm" type="button">Ativar notificações</button><button class="sm" id="teste" type="button">Testar som</button><button class="sm" id="sair" type="button" hidden>Sair</button></div></div>
+    <div class="clock"><b id="clock">--:--:--</b><span id="today"></span></div>
+  </header>
+
+  <div class="pendOv" id="nfOv" role="dialog" aria-modal="true" aria-labelledby="nfTit"><div class="pendBox nfBox">
+  <div class="pendHd"><div><b id="nfTit">E-mail de Solicitação de Nota Fiscal</b><small id="nfSub"></small></div><button class="x" id="nfX" title="Fechar">✕</button></div>
+  <div class="pendBd"><div class="nfGrid">
+    <div class="full"><label for="nfPara">Para (cliente)</label><input id="nfPara" placeholder="email@cliente.com.br; outro@cliente.com.br"></div>
+    <div><label for="nfCc">Cc</label><input id="nfCc"></div>
+    <div><label for="nfCco">Cco</label><input id="nfCco"></div>
+    <div><label for="nfRef">S/Ref. (referência do cliente)</label><input id="nfRef"></div>
+    <div><label for="nfExp">Exportador</label><input id="nfExp" placeholder="ex.: FRITZ STUDER AG"></div>
+    <div class="full"><label for="nfAss">Assunto</label><input id="nfAss"></div>
+    <div class="full"><label for="nfChave">Chave de acesso da DUIMP</label><input id="nfChave" placeholder="copie do Sigraweb (aba Registro) ou do Portal"></div>
+    <label class="nfDrop" id="nfDrop" for="nfArq">📎 Arraste aqui os anexos ou clique para escolher<br><small>Extrato da DUIMP, Espelho NF-e, Danfe e NF-e (zip)</small></label>
+    <input type="file" id="nfArq" multiple hidden>
+    <div class="nfFiles" id="nfFiles"></div>
+    <label class="nfChk"><input type="checkbox" id="nfSalva" checked> Lembrar destinatários e exportador para este importador</label>
+  </div></div>
+  <div class="pendFt"><span>Abre no Outlook do computador, já com De: noreply, texto e anexos. Confira e clique em Enviar.</span><button id="nfCancel">Cancelar</button><button class="primary" id="nfOk">Abrir no Outlook</button></div>
+</div></div>
+<div class="pendOv" id="pendOv" role="dialog" aria-modal="true" aria-labelledby="pendTit"><div class="pendBox">
+  <div class="pendHd"><div><b id="pendTit">Precisa da sua atenção</b><small id="pendSub"></small></div><button class="x" id="pendX" title="Lembrar em 15 min">✕</button></div>
+  <div class="pendBd" id="pendBd"></div>
+  <div class="pendFt"><span>Quando alguém resolve, sai da lista de todos.</span><button id="pendVer">Ver na tabela</button><button class="primary" id="pendSoneca">Lembrar em 15 min</button></div>
+</div></div>
+<div class="banner" id="banner"><span id="bannerTxt"></span><a class="btn sm" style="margin-left:auto;background:#fff;color:#b91c1c;border:0" href="https://portalunico.siscomex.gov.br/" target="_blank" rel="noopener">Abrir Portal Único</a><button id="ok" style="margin-left:0">Ok</button></div>
+
+  <section class="hero">
+    <div class="card radarBox">
+      <div class="radar" id="radar"><span class="rlab" style="top:37.5%">15 min</span><span class="rlab" style="top:25%">1 h</span><span class="rlab" style="top:12.5%">6 h</span><div class="sweep"></div><div class="center"></div></div>
+      <div class="next" id="next"></div>
+    </div>
+    <div class="side">
+      <div class="stats">
+        <button class="stat" data-kf="ag" title="Mostrar só as que aguardam canal"><b id="sAg">0</b><span>Aguardando</span></button>
+        <button class="stat" data-kf="hoje" title="Mostrar só as que revelam hoje"><b id="sHj">0</b><span>Revelam hoje</span></button>
+        <button class="stat" data-kf="rv" title="Mostrar só as com canal anotado"><b id="sRv">0</b><span>Canal anotado</span></button>
+      </div>
+      <div class="card prox">
+        <div class="proxhead"><h2>Próximas revelações</h2><span class="muted" id="proxTot"></span></div>
+        <div id="proxLista"></div>
+        <div class="proxalertas" id="proxAlertas"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="main">
+    <details class="card form" id="painel">
+      <summary class="psum">Configurações <span class="psub">· adicionar manualmente, alertas, voz e e-mails da equipe</span></summary>
+      <div class="pgrid"><div class="pcol">
+      <h2>Adicionar DUIMP</h2>
+      <label for="paste">Cole o texto da janela "Detalhes da análise de risco"</label>
+      <textarea id="paste" placeholder="Data/Hora prevista para revelação do Canal:&#10;Como o evento revelador já chegou...&#10;25/11/2026 12:35:28&#10;Situação do evento: Recepcionado"></textarea>
+      <div class="detect" id="detect"></div>
+      <label for="duimp">Nº da DUIMP</label>
+      <input id="duimp" placeholder="26BR0002362751-5">
+      <div class="row2">
+        <div><label for="proc">Processo</label><input id="proc" placeholder="AI-26/5272"></div>
+        <div><label for="imp">Importador</label><input id="imp" placeholder="Cliente"></div>
+      </div>
+      <label for="ufImp">UF do importador <span class="psub">(define o aviso de ICMS e o botão ICMS SP)</span></label>
+      <select id="ufImp"><option value="">— não sei —</option><option>AC</option><option>AL</option><option>AM</option><option>AP</option><option>BA</option><option>CE</option><option>DF</option><option>ES</option><option>GO</option><option>MA</option><option>MG</option><option>MS</option><option>MT</option><option>PA</option><option>PB</option><option>PE</option><option>PI</option><option>PR</option><option>RJ</option><option>RN</option><option>RO</option><option>RR</option><option>RS</option><option>SC</option><option>SE</option><option>SP</option><option>TO</option></select>
+      <label for="dt">Data/hora prevista</label>
+      <input id="dt" type="datetime-local" step="1">
+      <div class="hint" id="defin"></div>
+      <div class="msg" id="msg"></div>
+      <div style="margin-top:16px"><button class="primary" id="add">Adicionar ao radar</button></div>
+      </div><div class="pcol">
+      <div class="alerts">
+        <label for="antes" style="margin-top:0">Quando avisar</label>
+        <select id="antes">
+          <option value="0">Só no horário</option>
+          <option value="5" selected>5 min antes e no horário</option>
+          <option value="15">15 min antes e no horário</option>
+          <option value="30">30 min antes e no horário</option>
+        </select>
+        <div class="hint">O alarme toca com esta página aberta. Para ser avisado com ela fechada (no Outlook do computador ou do celular), use "Agenda" na linha da DUIMP.</div>
+        <label class="tog2" style="display:flex;gap:8px;align-items:center;margin-top:14px;font-size:14px;color:var(--ink)"><input type="checkbox" id="vozOn" style="width:auto"> Avisos falados nesta tela</label>
+        <div class="row2" style="margin-top:6px"><div><label for="vozNome">Seu nome nos avisos</label><input id="vozNome" placeholder="Jeff"></div><div style="display:flex;align-items:flex-end"><button class="sm" id="vozTeste" type="button" style="width:100%">Testar voz</button></div></div>
+        <div class="hint">Ex.: "Jeff, o canal do aéreo 5306 será revelado em um minuto". Se a extensão do Chrome já fala, deixe desmarcado para não ouvir em dobro.</div>
+        <div class="bmres">
+          <label style="margin-top:16px">Botão de reserva (computador sem a extensão)</label>
+          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><a id="bm" class="bm" href="#" onclick="return false">📡 Enviar ao Radar</a><button class="sm" id="copiarBm" type="button">Copiar código</button></div>
+          <div class="hint">Arraste para a barra de favoritos. No Portal, abra o Detalhamento da Duimp, clique nele e volte para esta aba.</div>
+        </div>
+      </div>
+      </div><div class="pcol">
+      <details class="mails" id="mailsBox" open>
+        <summary>E-mails do operacional</summary>
+        <label for="mAereo"><span class="tag ae">AI</span>Aéreo — processos AI-26/…</label>
+        <input id="mAereo" placeholder="operacional.aereo@empresa.com.br; outro@empresa.com.br">
+        <label for="mMar"><span class="tag ma">MI</span>Marítimo — processos MI-26/…</label>
+        <input id="mMar" placeholder="operacional.santos@empresa.com.br">
+        <label for="mCc">Cópia em todos (opcional)</label>
+        <input id="mCc" placeholder="seu.email@empresa.com.br">
+        <label for="wAereo"><span class="tag ae">AI</span>WhatsApp do aéreo (opcional)</label>
+        <input id="wAereo" placeholder="11 99999-9999 — deixe vazio para escolher o grupo na hora">
+        <label for="wMar"><span class="tag ma">MI</span>WhatsApp do marítimo (opcional)</label>
+        <input id="wMar" placeholder="13 99999-9999 — deixe vazio para escolher o grupo na hora">
+        <div id="adminBox" hidden style="margin:4px 0 14px;padding:12px;border:1px dashed #c9cff0;border-radius:10px;background:#f8f9fe">
+          <label for="editores" style="margin-top:0"><b>Quem pode editar</b> (um e-mail por linha)</label>
+          <textarea id="editores" style="min-height:90px" placeholder="internacional@aduana.org"></textarea>
+          <div class="hint">Os demais usuários cadastrados no Firebase entram como <b>somente visualização</b>: veem tudo em tempo real, mas não alteram nada.</div>
+          <button class="sm" id="salvaEd" type="button" style="margin-top:8px">Salvar editores</button>
+        </div>
+        <label for="ufIcms">Aviso "desembaraçada, gerar guia de ICMS" para importadores de (UF)</label>
+        <input id="ufIcms" placeholder="RS">
+        <label for="mFmt">Formato do e-mail</label>
+        <select id="mFmt"><option value="bonito">Formatado com cores (abre o rascunho pronto no Outlook, De: noreply)</option><option value="simples">Texto simples (já vem preenchido)</option></select>
+        <label for="mOut" hidden>Seu Outlook</label>
+        <select id="mOut" hidden><option value="desktop">Outlook do computador (arquivo de convite)</option><option value="office">Outlook na web – Microsoft 365</option><option value="live">Outlook.com (conta pessoal)</option></select>
+        <label class="nfChk" style="margin-top:12px"><input type="checkbox" id="autoMail"> Robô do canal: quando ele anotar a cor, abrir sozinho o e-mail do canal no Outlook (no computador que consultou)</label>
+        <div class="hint">Separe por ponto e vírgula. Em cada DUIMP, "E-mail" abre a mensagem pronta e "Convite" baixa uma reunião para o Outlook do computador com a equipe como participante, e 📅 baixa um lembrete só para você. Os dois tocam 1 minuto antes do horário do canal.</div>
+      </details>
+      <details class="sub" id="zapBox"><summary>WhatsApp da equipe <span class="psub">· avisos automáticos do robô (CallMeBot)</span></summary>
+        <div class="hint" style="margin-top:6px">Cada pessoa ativa uma vez no próprio celular: salve o contato <b>+34 644 71 81 99</b>, mande pelo WhatsApp a frase <b>I allow callmebot to send me messages</b> e anote a chave (apikey) que o robô responde. Depois cadastre aqui.</div>
+        <div id="zapLista"></div>
+        <button class="sm" id="zapAdd" type="button" style="margin-top:8px">+ Adicionar pessoa</button>
+      </details>
+      </div></div>
+    </details>
+
+    <div>
+      <div class="bar">
+        <input id="busca" placeholder="Buscar DUIMP, processo ou importador">
+        <select id="filtro" aria-label="Filtro" style="width:auto"><option value="">Todas</option><option value="ag">Aguardando canal</option><option value="ae">Só aéreo (AI)</option><option value="ma">Só marítimo (MI)</option><option value="rv">Canal anotado</option><option value="hoje">Revelam hoje</option><option value="sp">Sem previsão</option><option value="icms">Gerar ICMS (pendente)</option></select>
+        <span class="sp"></span>
+        
+        <button class="sm" id="impXls" title="Arquivo Acompanhamento_*.xlsx exportado do Sigraweb">Importar Excel do Sigraweb</button><input type="file" id="fXls" accept=".xlsx,.xls,.csv" style="display:none">
+        <button class="sm" id="csv">Exportar Excel</button>
+        <button class="sm" id="limpar" title="Remove para todos da equipe">Remover canais anotados</button>
+      </div>
+      <div id="lista"></div>
+      <section class="card indic" id="indic"></section>
+    </div>
+  </section>
+</div>
+<div id="tv" class="tv" hidden><div class="tvtop"><div class="mono">JL</div><div class="tvt">Radar do Canal</div><div class="tvclock" id="tvClock"></div><button id="tvSair">Sair (Esc)</button></div><div id="tvLista"></div></div>
+<div class="login" id="login">
+  <form class="lcard" id="lform">
+    <div class="mono" style="margin:0 auto 14px">JL</div>
+    <h2>Radar do Canal</h2>
+    <p class="muted" id="lsub">Entre com o seu e-mail da Aduana</p>
+    <label for="lemail">E-mail</label><input id="lemail" type="email" autocomplete="username" required>
+    <label for="lsenha">Senha</label><input id="lsenha" type="password" autocomplete="current-password" required>
+    <div class="msg" id="lerro"></div>
+    <div style="margin-top:16px"><button class="primary" id="lbtn" type="submit">Entrar</button></div>
+    <p class="hint" style="text-align:center;margin-top:14px">Sem acesso? Peça ao Jeferson para cadastrar o seu e-mail.</p>
+  </form>
+</div>
+<div class="toast" id="toast"></div>
+<footer>JL · Radar do Canal — lista compartilhada em tempo real com a equipe</footer>
+
+<script>
+const KEY='radarCanalDuimp.v1';
+const RADAR_URL='https://claude.ai/artifact/1tvbkesPCnC5nkRVARssYD';
+const CANAIS={verde:'#14975a',amarelo:'#c98a00',vermelho:'#d93636',cinza:'#7c8299'};
+const MKEY=KEY+'.emails';
+let CFG={};
+function lerMails(){return CFG;}
+let itens=[]; let avisados={};
+try{const a=localStorage.getItem(KEY+'.antes');if(a!==null)document.getElementById('antes').value=a;}catch(e){}
+/* ====== Firebase: lista compartilhada ====== */
+const FIREBASE_CONFIG = {
+  apiKey: "AIzaSyBkOlsDWwD-9267DPRgv7j8uEuub41hAgk",
+  authDomain: "aduana-sistemas.firebaseapp.com",
+  projectId: "aduana-sistemas",
+  storageBucket: "aduana-sistemas.firebasestorage.app",
+  messagingSenderId: "819834285065",
+  appId: "1:819834285065:web:2a2abd0d77029479fe9cd8"
+};
+let FB=null, USER=null, sincron={}, PODE=false, EDITORES=[];
+const ADMIN='internacional@aduana.org';
+const META=['atualizadoPor','atualizadoEm'];
+function estavel(o){const c={};Object.keys(o).sort().forEach(k=>{if(!META.includes(k)&&o[k]!==undefined)c[k]=o[k];});return JSON.stringify(c);}
+const docId=d=>String(d).replace(/[^0-9A-Za-z-]/g,'');
+function erroFB(e){console.error(e);toast('Não consegui salvar no banco: '+(e.code||e.message));$('quem').innerHTML='<i class="sync off"></i>'+esc(USER?USER.email:'');}
+function salvar(){
+  try{localStorage.setItem(KEY+'.avisados.'+(USER?USER.uid:''),JSON.stringify(avisados));}catch(e){}
+  if(!FB||!USER||!PODE)return;
+  const vivos=new Set();
+  itens.forEach(x=>{if(!x.duimp)return;const id=docId(x.duimp);vivos.add(id);const j=estavel(x);
+    if(sincron[id]!==j){sincron[id]=j;const d=JSON.parse(j);d.atualizadoPor=USER.email;d.atualizadoEm=Date.now();
+      FB.setDoc(FB.doc(FB.db,'radar_duimps',id),d).catch(erroFB);}});
+  Object.keys(sincron).forEach(id=>{if(!vivos.has(id)){delete sincron[id];FB.deleteDoc(FB.doc(FB.db,'radar_duimps',id)).catch(erroFB);}});
+}
+function aplicaPerfil(pode,admin){
+  PODE=pode; document.body.classList.toggle('leitura',!pode); $('leit').hidden=pode;
+  $('adminBox').hidden=!admin; if(admin&&document.activeElement!==$('editores'))$('editores').value=EDITORES.join('\n');
+  render();
+}
+function salvarCfg(){if(!FB||!USER||!PODE)return;FB.setDoc(FB.doc(FB.db,'radar_config','geral'),{...CFG,atualizadoPor:USER.email},{merge:true}).catch(erroFB);}
+function preencheCfg(){const m=CFG,set=(id,v)=>{if(document.activeElement!==$(id))$(id).value=v||'';};
+  set('mAereo',m.aereo);set('mMar',m.mar);set('mCc',m.cc);set('wAereo',m.waereo);set('wMar',m.wmar);if(document.activeElement!==$('mFmt'))$('mFmt').value=m.formato||'bonito';if(document.activeElement!==$('ufIcms'))$('ufIcms').value=m.ufsIcms||'RS';if(document.activeElement!==$('mOut'))$('mOut').value=m.out||'desktop';$('autoMail').checked=m.autoMail!==false;zapDesenha();}
+async function iniciarFirebase(){
+  if(!FIREBASE_CONFIG){$('lsub').textContent='Falta configurar o Firebase neste arquivo (FIREBASE_CONFIG).';$('lbtn').disabled=true;return;}
+  const V='10.12.2',B='https://www.gstatic.com/firebasejs/'+V+'/';
+  const [app,auth,fs]=await Promise.all([import(B+'firebase-app.js'),import(B+'firebase-auth.js'),import(B+'firebase-firestore.js')]);
+  const a=app.initializeApp(FIREBASE_CONFIG), au=auth.getAuth(a), db=fs.getFirestore(a);
+  FB={db,au,auth,doc:fs.doc,setDoc:fs.setDoc,deleteDoc:fs.deleteDoc};
+  $('lform').onsubmit=async e=>{e.preventDefault();$('lerro').style.display='none';$('lbtn').disabled=true;$('lbtn').textContent='Entrando…';
+    try{await auth.signInWithEmailAndPassword(au,$('lemail').value.trim(),$('lsenha').value);}
+    catch(err){$('lerro').textContent=/invalid|wrong|user-not-found|credential/.test(err.code||'')?'E-mail ou senha incorretos.':'Não consegui entrar: '+(err.code||err.message);$('lerro').style.display='block';}
+    $('lbtn').disabled=false;$('lbtn').textContent='Entrar';};
+  $('sair').onclick=()=>auth.signOut(au);
+  let pararLista=null,pararCfg=null,pararAcesso=null;
+  auth.onAuthStateChanged(au,u=>{
+    USER=u; if(pararLista){pararLista();pararLista=null;} if(pararCfg){pararCfg();pararCfg=null;}
+    if(!u){if(pararAcesso){pararAcesso();pararAcesso=null;}$('login').hidden=false;$('sair').hidden=true;$('quem').textContent='';itens=[];sincron={};render();return;}
+    $('login').hidden=true;$('sair').hidden=false;$('quem').innerHTML='<i class="sync"></i>'+esc(u.email);
+    try{avisados=JSON.parse(localStorage.getItem(KEY+'.avisados.'+u.uid)||'{}');}catch(e){avisados={};}
+    pararLista=fs.onSnapshot(fs.collection(db,'radar_duimps'),snap=>{
+      const novos=[];sincron={};snap.forEach(d=>{const x=d.data();novos.push(x);sincron[d.id]=estavel(x);});
+      const antes_={},antesD={};itens.forEach(x=>{antes_[x.duimp]=x.canal||'';antesD[x.duimp]=x.desembEm||0;});
+      if(itens.length)novos.forEach(x=>{if(ehIcms(x)&&x.desembEm&&!antesD[x.duimp]&&!x.icmsOk&&x.desembEm>Date.now()-30*60000){const nm=[x.proc,x.imp].filter(Boolean).join(' – ');notificar('DUIMP desembaraçada – gerar guia de ICMS',x.duimp+(nm?' ('+nm+')':'')+' – importador '+x.uf+'.');falar((nomeVoz()?nomeVoz()+', ':'')+'DUIMP desembaraçada, gerar guia de ICMS do '+quem(x)+'.');}});
+      if(itens.length)novos.forEach(x=>{if(x.canal&&antes_[x.duimp]===''&&x.canalEm>Date.now()-10*60000)falar((nomeVoz()?nomeVoz()+', ':'')+'canal '+x.canal+' no '+quem(x)+'.');});
+      itens=novos; render(); bandeja&&bandeja(); setTimeout(lerClipboard,300);
+    },err=>{toast('Sem permissão para ler a lista: '+(err.code||err.message));});
+    const ehAdmin=u.email.toLowerCase()===ADMIN;
+    if(pararAcesso){pararAcesso();pararAcesso=null;}
+    pararAcesso=fs.onSnapshot(fs.doc(db,'radar_config','acesso'),d=>{
+      EDITORES=d.exists()&&Array.isArray(d.data().editores)?d.data().editores.map(e=>String(e).toLowerCase()):[];
+      if(ehAdmin&&!d.exists())fs.setDoc(fs.doc(db,'radar_config','acesso'),{editores:[ADMIN]}).catch(erroFB);
+      aplicaPerfil(ehAdmin||EDITORES.includes(u.email.toLowerCase()),ehAdmin);
+    },()=>aplicaPerfil(false,false));
+    pararCfg=fs.onSnapshot(fs.doc(db,'radar_config','geral'),d=>{CFG=d.exists()?d.data():{};preencheCfg();if(!CFG.aereo&&!CFG.mar){$('mailsBox').open=true;}render();});
+  });
+}
+
+const $=id=>document.getElementById(id);
+const pad=n=>String(n).padStart(2,'0');
+const fmt=d=>`${pad(d.getDate())}/${pad(d.getMonth()+1)}/${d.getFullYear()} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+const toLocalInput=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+
+// ---- leitura do texto colado ----
+function lerTexto(t){
+  const r={};
+  const k=t.indexOf('RADAR-DUIMP|');
+  if(k>=0){const f=t.slice(k).split(/\r?\n/)[0].split('|').map(v=>(v||'').trim());
+    r.duimp=f[1];r.data=new Date(f[2]);r.definitiva=f[3]==='D';r.evento=f[4]||'';r.oea=f[5]||'';
+    r.proc=(f[6]||'').toUpperCase();r.imp=f[7]||'';r.ref=f[8]||'';r.rec=f[9]||'';r.urf=f[10]||'';r.canal=(f[11]||'').toLowerCase();r.uf=(f[12]||'').toUpperCase();r.cnpj=f[13]||'';r.radar=true;return r;}
+  const m=t.match(/(\d{2})\/(\d{2})\/(\d{4})\s+(\d{2}):(\d{2})(?::(\d{2}))?/);
+  if(m) r.data=new Date(+m[3],+m[2]-1,+m[1],+m[4],+m[5],+(m[6]||0));
+  const d=t.match(/\b(\d{2}BR\d{10})-?(\d)\b/i);
+  if(d) r.duimp=(d[1]+'-'+d[2]).toUpperCase();
+  const p=t.match(/\b([AM]I-\d{2}\/\d{3,6})\b/i);
+  if(p) r.proc=p[1].toUpperCase();
+  r.definitiva=/data definitiva/i.test(t);
+  const ev=t.match(/Situa[çc][ãa]o do evento:\s*([^\n\r]+)/i); if(ev) r.evento=ev[1].trim();
+  const op=t.match(/Tipo de opera[çc][ãa]o:\s*([^\n\r]+)/i); if(op) r.oea=op[1].trim();
+  return r;
+}
+$('paste').addEventListener('input',()=>{
+  const r=lerTexto($('paste').value); const box=$('detect'); const parts=[];
+  if(r.data){$('dt').value=toLocalInput(r.data);parts.push('Previsão: '+fmt(r.data));}
+  if(r.duimp){$('duimp').value=r.duimp;parts.push('DUIMP '+r.duimp);}
+  if(r.proc){$('proc').value=r.proc;}
+  if(r.definitiva)parts.push('data definitiva');
+  if(r.evento)parts.push('evento: '+r.evento);
+  $('defin').textContent=r.definitiva?'Data definitiva (o evento revelador já chegou).':(r.data?'Atenção: pode ser só estimativa — confira de novo depois da presença de carga.':'');
+  box.style.display=parts.length?'block':'none'; box.textContent='Encontrei → '+parts.join(' · ');
+});
+
+$('add').onclick=()=>{
+  const duimp=$('duimp').value.trim().toUpperCase();
+  const v=$('dt').value;
+  if(!duimp){aviso('Informe o número da DUIMP.');return;}
+  if(!v){aviso('Informe a data/hora prevista (ou cole o texto do Portal Único).');return;}
+  const r=lerTexto($('paste').value);
+  const ant=itens.find(x=>x.duimp===duimp)||{};
+  gravar({duimp,proc:$('proc').value.trim(),imp:$('imp').value.trim(),uf:$('ufImp').value,quando:new Date(v).getTime(),
+    definitiva:r.data?!!r.definitiva:!!ant.definitiva,evento:r.evento||ant.evento||'',oea:r.oea||ant.oea||''});
+  ['paste','duimp','proc','imp','dt','ufImp'].forEach(id=>$(id).value=''); $('detect').style.display='none'; $('defin').textContent=''; $('msg').style.display='none';
+};
+function aviso(t){$('msg').textContent=t;$('msg').style.display='block';}
+function toast(t){const e=$('toast');e.textContent=t;e.style.display='block';clearTimeout(e._h);e._h=setTimeout(()=>e.style.display='none',5000);}
+function gravar(dados){
+  const novo={id:Date.now(),canal:'',criado:Date.now(),...dados};
+  const i=itens.findIndex(x=>x.duimp===novo.duimp);
+  if(i>=0){ const a=itens[i]; if(dados.quando!=null&&a.quando!==dados.quando){Object.keys(avisados).forEach(k=>{if(k.startsWith(a.id+':'))delete avisados[k];});}
+    // mantém tudo o que já existia (UF, CNPJ, chave, ICMS, e-mails…) e só troca o que veio preenchido
+    const m={...a}; Object.keys(dados).forEach(k=>{if(dados[k]!=null&&dados[k]!=='')m[k]=dados[k];}); if(typeof dados.definitiva==='boolean')m.definitiva=dados.definitiva; m.id=a.id; itens[i]=m; }
+  else itens.push(novo);
+  salvar(); render(); return i>=0;
+}
+// Ctrl+V em qualquer lugar com a linha do botão do Portal
+document.addEventListener('paste',e=>{
+  const t=(e.clipboardData||window.clipboardData).getData('text')||'';
+  if(!t.includes('RADAR-DUIMP|'))return;
+  e.preventDefault(); marcaClip(t); processaColagem(t);
+});
+/* lê sozinho o que o botão do Portal copiou, ao voltar para esta aba */
+const CLIPKEY=KEY+'.ultimoClip';
+function marcaClip(t){try{localStorage.setItem(CLIPKEY,t);}catch(e){}}
+async function lerClipboard(){
+  if(!USER||!navigator.clipboard||!navigator.clipboard.readText||!document.hasFocus())return;
+  // pede a permissão no máximo uma vez por sessão; se o navegador não lembrar, usa-se Ctrl+V
+  let st='prompt';try{st=(await navigator.permissions.query({name:'clipboard-read'})).state;}catch(e){}
+  if(st==='denied')return;
+  if(st!=='granted'){try{if(sessionStorage.getItem('clipPedido'))return;sessionStorage.setItem('clipPedido','1');}catch(e){return;}}
+  try{const t=(await navigator.clipboard.readText())||'';
+    if(!t.includes('RADAR-DUIMP|'))return; let ult='';try{ult=localStorage.getItem(CLIPKEY)||'';}catch(e){}
+    if(t===ult)return; marcaClip(t); processaColagem(t);
+  }catch(e){/* permissão negada ou ainda não dada: Ctrl+V continua funcionando */}
+}
+window.addEventListener('focus',()=>setTimeout(lerClipboard,150));
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')setTimeout(lerClipboard,150);});
+function processaColagem(t){
+  if(!PODE){toast('Seu acesso é somente de visualização.');return;}
+  const r=lerTexto(t);
+  const temData=!isNaN(r.data);
+  if(!r.duimp||(!temData&&!r.canal)){toast('Não entendi o que foi colado.');return;}
+  const ant=itens.find(x=>x.duimp===r.duimp)||{};
+  if(r.canal&&CANAIS[r.canal]){
+    const x=ant.id?ant:null; const base={duimp:r.duimp,proc:r.proc||ant.proc||'',imp:r.imp||ant.imp||'',ref:r.ref||ant.ref||'',rec:r.rec||ant.rec||'',urf:r.urf||ant.urf||'',uf:r.uf||ant.uf||'',cnpj:r.cnpj||ant.cnpj||'',
+      quando:temData?r.data.getTime():(ant.quando||null),definitiva:temData?r.definitiva:!!ant.definitiva,evento:r.evento||ant.evento||'',oea:r.oea||ant.oea||''};
+    gravar(base); const y=itens.find(i=>i.duimp===r.duimp); y.canal=r.canal; y.canalEm=y.canalEm||Date.now(); y.canalPor=USER?USER.email:''; salvar(); render();
+    toast('Canal '+r.canal.toUpperCase()+' anotado: '+r.duimp+(y.proc?' · '+y.proc:'')+'. Use "E-mail canal" para avisar a equipe.'); return;}
+  const atualizou=gravar({duimp:r.duimp,proc:r.proc||'',imp:r.imp||'',ref:r.ref||ant.ref||'',rec:r.rec||ant.rec||'',urf:r.urf||ant.urf||'',uf:r.uf||ant.uf||'',cnpj:r.cnpj||ant.cnpj||'',quando:r.data.getTime(),definitiva:r.definitiva,evento:r.evento,oea:r.oea});
+  toast((atualizou?'Atualizada: ':'Adicionada: ')+r.duimp+(r.proc?' · '+r.proc:'')+(r.imp?' · '+r.imp:'')+' — canal às '+fmt(r.data).slice(11,16)+' de '+fmt(r.data).slice(0,5)+(r.proc?'':'. Informe o processo no cartão.'));
+}
+
+// ---- som e notificação ----
+let actx;
+function bip(vezes=3){
+  try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();
+    for(let i=0;i<vezes;i++){const o=actx.createOscillator(),g=actx.createGain();o.type='square';o.frequency.value=i%2?660:880;
+      o.connect(g);g.connect(actx.destination);const t=actx.currentTime+i*0.35;g.gain.setValueAtTime(.18,t);g.gain.exponentialRampToValueAtTime(.001,t+.3);o.start(t);o.stop(t+.3);}
+  }catch(e){}
+}
+let repete=null;
+function notificar(titulo,corpo){
+  bip(6); clearInterval(repete); let k=0; repete=setInterval(()=>{if($('banner').style.display!=='flex'||++k>10){clearInterval(repete);return;}bip(4);},30000);
+  $('bannerTxt').textContent=titulo+' — '+corpo; $('banner').style.display='flex';
+  if(dk){dk.notification.show({body:('⏰ '+titulo+' — '+corpo).slice(0,300)}).catch(()=>{});dk.window.show().catch(()=>{});}
+  try{if('Notification' in window&&Notification.permission==='granted')new Notification(titulo,{body:corpo,requireInteraction:true});}catch(e){}
+  document.title='🔔 '+titulo;
+}
+$('ok').onclick=()=>{$('banner').style.display='none';document.title='Radar do Canal – DUIMP';};
+$('perm').onclick=async()=>{if(dk){try{const st=await dk.permissions.request(['notifications','menu-bar']);$('perm').textContent=st.notifications==='granted'?'Avisos do Windows ativos ✓':'Avisos bloqueados';if(st.notifications==='granted')dk.notification.show({body:'Radar do Canal: avisos ativos. Você será avisado na hora da revelação de cada canal.'}).catch(()=>{});bandeja();}catch(e){toast('Não consegui ativar os avisos: '+e.message);}bip(1);return;}
+  try{const p=await Notification.requestPermission();$('perm').textContent=p==='granted'?'Notificações ativas ✓':'Notificações bloqueadas';}catch(e){$('perm').textContent='Não suportado aqui';}bip(1);};
+$('teste').onclick=()=>bip(4);
+$('antes').onchange=()=>{try{localStorage.setItem(KEY+'.antes',$('antes').value);}catch(e){}};
+
+// ---- calendário (.ics) ----
+function icsDate(ms){const d=new Date(ms);return d.getUTCFullYear()+pad(d.getUTCMonth()+1)+pad(d.getUTCDate())+'T'+pad(d.getUTCHours())+pad(d.getUTCMinutes())+pad(d.getUTCSeconds())+'Z';}
+function icsEvento(x){
+  const antes=+$('antes').value; const nome=[x.proc,x.imp].filter(Boolean).join(' – ');
+  return ['BEGIN:VEVENT','UID:radar-'+x.duimp+'@jl','DTSTAMP:'+icsDate(Date.now()),'DTSTART:'+icsDate(x.quando),'DTEND:'+icsDate(x.quando+10*60000),
+    'SUMMARY:Canal DUIMP '+x.duimp+(nome?' ('+nome+')':''),'DESCRIPTION:Revelação do canal prevista para '+fmt(new Date(x.quando))+'. Conferir no Portal Único.',
+    'BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:Canal DUIMP '+x.duimp,'TRIGGER:PT0M','END:VALARM',
+    ...(antes?['BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:Canal DUIMP '+x.duimp+' em '+antes+' min','TRIGGER:-PT'+antes+'M','END:VALARM']:[]),
+    'END:VEVENT'].join('\r\n');
+}
+let dl=null; try{window.claude&&window.claude.use&&window.claude.use('downloads').then(d=>{dl=d;}).catch(()=>{});}catch(e){}
+async function baixar(nome,conteudo,tipo){
+  if(dl){try{await dl.save({filename:nome,data:new Blob([conteudo],{type:tipo})});return;}catch(e){toast('Download cancelado.');return;}}
+  try{const b=new Blob([conteudo],{type:tipo});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=nome;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},500);}catch(e){toast('Este navegador não deixou baixar o arquivo.');}}
+function ics(lista){if(!lista.length){toast('Nada aguardando canal.');return;}
+  baixar(lista.length===1?'canal-'+lista[0].duimp+'.ics':'canais-duimp.ics',['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//JL//Radar do Canal//PT-BR',...lista.map(icsEvento),'END:VCALENDAR'].join('\r\n'),'text/calendar');}
+
+$('csv').onclick=()=>{const l=[['DUIMP','Processo','Ref. cliente','Importador','Analista','Recinto','Previsão revelação','Definitiva','Situação do evento','Canal']];
+  itens.forEach(x=>l.push([x.duimp,x.proc,x.ref,x.imp,x.analista,x.rec,x.quando?fmt(new Date(x.quando)):'',x.definitiva?'Sim':'Não',x.evento,x.canal]));
+  baixar('radar-canal-duimp.csv','\ufeff'+l.map(r=>r.map(c=>'"'+String(c||'').replace(/"/g,'""')+'"').join(';')).join('\r\n'),'text/csv');};
+$('limpar').onclick=()=>{const b=$('limpar');const n=itens.filter(x=>x.canal).length;if(!n){toast('Nenhum canal anotado.');return;}
+  if(b.dataset.c){itens=itens.filter(x=>!x.canal);salvar();render();b.textContent='Remover canais anotados';delete b.dataset.c;}
+  else{b.dataset.c=1;b.textContent='Remover '+n+' para todos?';setTimeout(()=>{b.textContent='Remover canais anotados';delete b.dataset.c;},4000);}};
+$('busca').oninput=render;$('filtro').onchange=render;
+
+// ---- lista ----
+function rest(ms){const neg=ms<0;ms=Math.abs(ms);const s=Math.floor(ms/1000),d=Math.floor(s/86400),h=Math.floor(s%86400/3600),m=Math.floor(s%3600/60),ss=s%60;
+  return (neg?'há ':'')+(d?d+'d ':'')+pad(h)+':'+pad(m)+':'+pad(ss);}
+function render(){
+  const q=$('busca').value.trim().toLowerCase(); const agora=Date.now();
+  const hoje=new Date();hoje.setHours(0,0,0,0);const amanha=hoje.getTime()+86400000;
+  const lista=itens.filter(x=>!q||[x.duimp,x.proc,x.imp,x.analista,x.ref,x.rec].join(' ').toLowerCase().includes(q))
+    
+    .sort((a,b)=>(icmsPend(b)-icmsPend(a))||(!!a.canal-!!b.canal)||(!a.quando-!b.quando)||(a.canal?(b.canalEm||0)-(a.canalEm||0):(a.quando-b.quando)));
+  $('sAg').textContent=itens.filter(x=>!x.canal).length;
+  $('sHj').textContent=itens.filter(x=>!x.canal&&x.quando>=hoje.getTime()&&x.quando<amanha).length;
+  $('sRv').textContent=itens.filter(x=>x.canal).length;
+  document.querySelectorAll('[data-kf]').forEach(b=>b.classList.toggle('on',$('filtro').value===b.dataset.kf));
+  proximas();
+  hero(); try{indicadores();}catch(e){}
+  const f=$('filtro').value;
+  const vis=lista.filter(x=>!f||(f==='ae'&&modal(x)==='aereo')||(f==='ma'&&modal(x)==='mar')||(f==='ag'&&!x.canal)||(f==='rv'&&x.canal)||(f==='icms'&&icmsPend(x))||(f==='hoje'&&!x.canal&&x.quando>=hoje.getTime()&&x.quando<amanha)||(f==='sp'&&!x.canal&&!x.quando));
+  if(!vis.length){$('lista').innerHTML='<div class="empty"><b>'+(itens.length?'Nada neste filtro':'Nenhuma DUIMP no radar')+'</b>'+(itens.length?'Mude o filtro ou a busca.':'Clique no botão "Enviar ao Radar" no Portal Único e aperte Ctrl+V aqui, ou cole o texto no formulário.')+'</div>';return;}
+  const L=(l,v,c)=>`<td data-l="${l}"${c?` class="${c}"`:''}>${v}</td>`;
+  $('lista').innerHTML=`<div class="tblwrap"><table class="tbl"><thead><tr>
+    <th></th><th>DUIMP</th><th>Processo</th><th>Importador</th><th>Recinto</th><th class="r">Revelação</th><th class="r">Falta</th><th>Canal</th><th>Ações</th></tr></thead><tbody>`+gruposHTML(vis,x=>{
+    const falta=x.quando-agora; let cls='';
+    if(x.canal)cls='c-'+x.canal; else if(!x.quando)cls='nodate'; else if(falta<=0&&falta>-15*60000)cls='now'; else if(falta<=0)cls='done late'; else if(falta<=30*60000)cls='soon';
+    const g=modal(x), tag=g==='aereo'?'<span class="tag ae">AI</span>':g==='mar'?'<span class="tag ma">MI</span>':'';
+    const faltaTxt=x.canal?'—':!x.quando?'<span class="muted">—</span>':(falta>0?`<span class="count" data-q="${x.quando}">${rest(falta)}</span>`:falta>-15*60000?'<span class="count">Revelado?</span>':'<span class="atraso" title="Passou do horário e ninguém anotou o canal">Canal não anotado</span>');
+    const ufTag=x.uf?`<span class="tag uf${ehIcms(x)?' ufi':''}" title="UF do importador">${esc(x.uf)}</span>`:'';
+    const proc=x.proc?tag+esc(x.proc)+ufTag+(x.ref?`<div class="muted" style="font-size:12px" title="Referência do cliente">Ref. ${esc(x.ref)}</div>`:''):`<input class="cellin" data-qp="${x.id}" placeholder="AI-26/… ou MI-26/…">`;
+    const imp=x.imp?`<span class="cut" title="${esc(x.imp)}">${esc(x.imp)}</span>${x.analista?`<div class="muted" style="font-size:12px">${esc(x.analista)}</div>`:''}`:`<input class="cellin" data-qi="${x.id}" placeholder="Importador">`;
+    const d=new Date(x.quando);
+    return `<tr class="${cls}${icmsPend(x)?' icmsrow':''}">
+      ${L('','<i class="dot"></i>','st')}
+      ${L('DUIMP',`<b class="mono2">${esc(x.duimp)}</b>${(x.uf==='SP'||!x.uf)?`<a class="icmsp" href="${esc(urlIcmsSP(x))}" target="_blank" rel="noopener" title="SEFAZ-SP: clique em Acessar (Perfil Importador) e a extensão preenche CNPJ e DUIMP">ICMS SP ↗</a>`:''}${x.quando&&!x.definitiva&&!x.canal?' <span class="pill est">estimativa</span>':''}`)}
+      ${L('Processo',proc,'nw')}
+      ${L('Importador',imp)}
+      ${L('Recinto',`<span class="cut muted" title="${esc(x.rec||'')}">${esc(recCurto(x.rec))}</span>`)}
+      ${L('Revelação',x.canal&&!x.quando?'<span class="muted">—</span>':x.quando?`<b>${fmt(d).slice(11,16)}</b> <span class="muted">${fmt(d).slice(0,5)}</span>`:'<span class="pill est" title="Use o botão Enviar ao Radar no Portal">consultar previsão</span>','r nw')}
+      ${L('Falta',faltaTxt,'r nw')}
+      ${L('Canal',`<select data-canal="${x.id}" aria-label="Canal" title="${x.canalPor?'Anotado por '+esc(x.canalPor):(x.atualizadoPor?'Última alteração: '+esc(x.atualizadoPor):'')}" class="selc ${x.canal?'s-'+x.canal:''}"><option value="">—</option>${Object.keys(CANAIS).map(c=>`<option ${x.canal===c?'selected':''} value="${c}">${c}</option>`).join('')}</select>${chipSit(x)}`)}
+      ${L('Ações',`<div class="acts">${blocoIcms(x)}${(!x.proc||!x.imp)?`<button class="sm" data-qs="${x.id}">Salvar</button>`:''}${botaoMail(x,true)}${x.proc?`<a class="btn sm zap${(x.canal?x.zapCanal:x.zapPrev)?' sentg':''}" href="${esc(montarZap(x))}" target="_blank" rel="noopener" data-zap="${x.id}" title="Abre o WhatsApp com a mensagem pronta">${(x.canal?x.zapCanal:x.zapPrev)?'✓ WhatsApp':'WhatsApp'}</a>`:''}${x.canal||x.quando<Date.now()?'':`<a class="btn sm ic${x.agenda?' sentg':''}" href="#" data-ag="${x.id}" title="Lembrete só para mim no Outlook, no horário do canal">${x.agenda?'✓ 📅':'📅'}</a>`}<button class="sm ic${x.nfEm?' sentg':''}" data-nf="${x.id}" title="${x.nfEm?'E-mail de Nota Fiscal já gerado – gerar de novo':'E-mail de Solicitação de Nota Fiscal (com anexos)'}">🧾</button><button class="sm ic" data-edit="${x.id}" title="Editar">✎</button><button class="sm ic" data-del="${x.id}" title="Remover">✕</button></div>`)}
+    </tr>`;})+'</tbody></table></div>';
+}
+function proximas(){
+  const agora=Date.now(), pend=itens.filter(x=>!x.canal&&x.quando&&x.quando>agora-15*60000).sort((a,b)=>a.quando-b.quando);
+  const lista=pend.slice(0,3);
+  $('proxTot').textContent=pend.length>3?'+'+(pend.length-3)+' na fila':'';
+  $('proxLista').innerHTML=lista.length?lista.map(x=>{const f=x.quando-agora,d=new Date(x.quando),c=f<=0?'now':f<=30*60000?'soon':'';
+    const h0=new Date();h0.setHours(0,0,0,0);const dia=x.quando>=h0.getTime()+86400000?fmt(d).slice(0,5):'';
+    return `<div class="prow ${c}"><div class="ph">${fmt(d).slice(11,16)}${dia?`<small>${dia}</small>`:''}</div><div class="pn"><b>${esc(x.proc||x.duimp)}</b><small>${esc(x.imp||x.duimp)}</small></div><div class="pc">${f>0?`<span class="count" data-q="${x.quando}">${rest(f)}</span>`:'<span class="pnow">agora</span>'}</div></div>`;}).join('')
+    :'<div class="pvazio">Nenhuma DUIMP aguardando canal.</div>';
+  const sp=itens.filter(x=>!x.canal&&!x.quando).length, ic=itens.filter(x=>icmsPend(x)).length;
+  $('proxAlertas').innerHTML=(sp?`<button class="palerta amarelo" data-kf2="sp">⚠ ${sp} sem previsão</button>`:'')+(ic?`<button class="palerta vermelho" data-kf2="icms">● ${ic} aguardando guia de ICMS</button>`:'')+(!sp&&!ic?'<span class="pok">✓ Nada pendente</span>':'');
+}
+function recCurto(r){
+  const t=String(r||'').toUpperCase(); if(!t.trim())return '—';
+  const M=[[/GUARULHOS/,'GRU – Guarulhos'],[/VIRACOPOS|AEROPORTOS BRASIL|CAMPINAS/,'VCP – Viracopos'],[/GALE[AÃ]O|RIOGALEAO/,'GIG – Galeão'],[/CONFINS/,'CNF – Confins'],
+    [/BTP|BRASIL TERMINAL PORTU/,'BTP – Santos'],[/SANTOS BRASIL/,'Santos Brasil'],[/DP WORLD|EMBRAPORT/,'DP World – Santos'],[/ECOPORTO/,'Ecoporto – Santos'],[/LIBRA/,'Libra – Santos'],
+    [/PARANAGU/,'Paranaguá'],[/PORTONAVE|NAVEGANTES/,'Portonave – Navegantes'],[/ITAJA/,'Itajaí'],[/ITAPO/,'Itapoá'],[/RIO GRANDE|TECON RG/,'Rio Grande'],[/SUAPE/,'Suape'],[/PECEM|PECÉM/,'Pecém']];
+  for(const [re,n] of M)if(re.test(t))return n;
+  return t.toLowerCase().replace(/(^|\s)\S/g,c=>c.toUpperCase()).split(' ').slice(0,3).join(' ');
+}
+function chipSit(x){
+  if(!x.canal)return '';
+  if(x.desembEm||/desembara/i.test(x.situacao||''))return '<div class="sit ok">Desembaraçada</div>';
+  if((x.canal==='amarelo'||x.canal==='vermelho'||x.canal==='cinza')&&x.situacao)return `<div class="sit conf" title="${esc(x.situacao)}">Em conferência</div>`;
+  return '';
+}
+let REV_ABERTO=false; try{REV_ABERTO=localStorage.getItem(KEY+'.revAberto')==='1';}catch(e){}
+function gruposHTML(vis,linha){
+  const h0=new Date();h0.setHours(0,0,0,0);const h1=h0.getTime()+86400000;
+  const G=[
+    {k:'icms',t:'Gerar guia de ICMS',l:vis.filter(x=>icmsPend(x))},
+    {k:'hoje',t:'Aguardando hoje',l:vis.filter(x=>!x.canal&&x.quando&&x.quando<h1)},
+    {k:'prox',t:'Próximos dias',l:vis.filter(x=>!x.canal&&x.quando>=h1)},
+    {k:'sp',t:'Sem previsão',l:vis.filter(x=>!x.canal&&!x.quando)},
+    {k:'rev',t:'Revelados',l:vis.filter(x=>x.canal&&!icmsPend(x))}];
+  const abertoRev=REV_ABERTO||$('filtro').value==='rv'||!!$('busca').value.trim();
+  return G.filter(g=>g.l.length).map(g=>{const fech=g.k==='rev'&&!abertoRev;
+    return `<tr class="grp g-${g.k}" ${g.k==='rev'?'data-grp="rev"':''}><td colspan="9"><b>${g.t}</b> <span class="gc">${g.l.length}</span>${g.k==='rev'?`<span class="gt">${fech?'▸ mostrar':'▾ ocultar'}</span>`:''}</td></tr>`+(fech?'':g.l.map(linha).join(''));}).join('');
+}
+function ufsIcms(){return String(CFG.ufsIcms||'RS').toUpperCase().split(/[^A-Z]+/).filter(Boolean);}
+const ehIcms=x=>!!x.uf&&ufsIcms().includes(x.uf);
+const icmsPend=x=>ehIcms(x)&&x.desembEm&&!x.icmsOk;
+function blocoIcms(x){
+  if(!ehIcms(x))return '';
+  if(x.icmsOk)return `<span class="icmsok" title="${esc('Guia emitida por '+(x.icmsPor||''))}">✓ ICMS</span>`;
+  if(x.desembEm)return `<span class="icmsalerta">Gerar ICMS</span><button class="sm" data-icms="${x.id}" title="Marcar a guia de ICMS como emitida">Guia emitida</button>`;
+  return x.canal?`<button class="sm ic" data-desemb="${x.id}" title="Marcar como desembaraçada (a extensão faz isso sozinha)">Desembaraçada</button>`:'';
+}
+function botaoMail(x,c){
+  const g=modal(x); if(!g)return '';
+  const e=montarEmail(x); const rot=g==='aereo'?'aéreo':'marítimo';
+  if(!e.para)return `<button class="sm btn mail" data-cfg="1">${c?'Configurar e-mails':'Configurar e-mails '+rot}</button>`;
+  const enviado=x.canal?x.mailCanal:x.mailPrev;
+  const conv=(!x.canal&&x.quando>Date.now())?`<a class="btn sm mail${x.convite?' sent':''}" ${true?'href="#"':`href="${esc(montarConvite(x))}" target="_blank" rel="noopener"`} data-conv="${x.id}" title="Reunião às ${fmt(new Date(x.quando)).slice(11,16)} com: ${esc(e.para)}">${x.convite?'✓ Convite':(c?'Convite':'Convite Outlook')}</a>`:'';
+  return `<a class="btn sm mail${enviado?' sent':''}" href="${esc(e.href)}" data-mail="${x.id}" title="Para: ${esc(e.para)}">${c?(enviado?'✓ E-mail':(x.canal?'E-mail canal':'E-mail')):(enviado?'✓ E-mail '+rot+' gerado':(x.canal?'E-mail do canal ('+rot+')':'E-mail ao '+rot))}</a>${conv}`;
+}
+function hash(s){let h=0;for(const c of s)h=(h*31+c.charCodeAt(0))|0;return Math.abs(h);}
+/* anéis = tempo: 15 min, 1 h, 6 h e 24 h (borda) */
+function raio(f){const m=Math.max(0,f)/60000,P=[[0,0],[15,.25],[60,.5],[360,.75],[1440,.93]];
+  if(m>=1440)return .93; for(let i=1;i<P.length;i++)if(m<=P[i][0]){const[a,ra]=P[i-1],[b,rb]=P[i];return ra+(rb-ra)*(m-a)/(b-a);} return .93;}
+function hero(){
+  const agora=Date.now();
+  const pend=itens.filter(x=>!x.canal&&x.quando>agora-15*60000).sort((a,b)=>a.quando-b.quando);
+  const R=$('radar'); R.querySelectorAll('.blip').forEach(b=>b.remove());
+  pend.forEach(x=>{const f=x.quando-agora; const fr=raio(f)*50;
+    const ang=(hash(x.duimp)%360)*Math.PI/180; const b=document.createElement('div');
+    b.className='blip'+(f<=0?' now':f<=30*60000?' soon':''); b.style.left=(50+Math.cos(ang)*fr)+'%'; b.style.top=(50+Math.sin(ang)*fr)+'%';
+    b.title=x.duimp+' — '+fmt(new Date(x.quando)); R.appendChild(b);});
+  const n=pend[0];
+  if(!n){$('next').innerHTML='<small>Próxima revelação</small><div class="big">--:--:--</div><div class="who">Radar limpo</div><div class="sub">Nenhuma DUIMP aguardando canal.</div>'+leg();return;}
+  const f=n.quando-agora; const nome=[n.proc,n.imp].filter(Boolean).join(' · ');
+  $('next').innerHTML=`<small>${f>0?'Próxima revelação em':'Revelando agora'}</small><div class="big">${f>0?rest(f):'00:00:00'}</div>
+    <div class="who">${esc(n.duimp)}</div><div class="sub">${nome?esc(nome)+' · ':''}${fmt(new Date(n.quando))}${pend.length>1?' · +'+(pend.length-1)+' na fila':''}</div>`+leg();
+}
+function leg(){return '<div class="legend"><span><i style="background:#60a5fa"></i>Aguardando</span><span><i style="background:#fbbf24"></i>Menos de 30 min</span><span><i style="background:#f87171"></i>Revelando</span><span>Anéis = tempo até a revelação</span></div>';}
+function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
+$('lista').addEventListener('change',e=>{const id=e.target.dataset.canal;if(id){const x=itens.find(i=>i.id==id);x.canal=e.target.value;x.canalEm=x.canal?(x.canalEm||Date.now()):null;x.canalPor=x.canal&&USER?USER.email:'';salvar();render();}});
+$('lista').addEventListener('click',e=>{const gr=e.target.closest('[data-grp="rev"]');if(gr){REV_ABERTO=!REV_ABERTO;try{localStorage.setItem(KEY+'.revAberto',REV_ABERTO?'1':'0');}catch(err){}render();return;}});
+$('lista').addEventListener('click',e=>{const d=e.target.dataset;
+  if(d.del){if(e.target.dataset.c){itens=itens.filter(i=>i.id!=d.del);salvar();render();}else{e.target.dataset.c=1;e.target.textContent='Remover?';setTimeout(()=>{if(e.target.isConnected){e.target.textContent='✕';delete e.target.dataset.c;}},3000);}}
+  if(d.edit){$('painel').open=true;const x=itens.find(i=>i.id==d.edit);$('duimp').value=x.duimp;$('proc').value=x.proc||'';$('imp').value=x.imp||'';$('ufImp').value=x.uf||'';$('dt').value=toLocalInput(new Date(x.quando));$('proc').focus();}
+  if(d.ics){ics([itens.find(i=>i.id==d.ics)]);}
+  if(d.cfg){$('painel').open=true;$('mailsBox').open=true;$('mailsBox').scrollIntoView({behavior:'smooth',block:'center'});$('mAereo').focus();}
+  if(d.icms){const x=itens.find(i=>i.id==d.icms);x.icmsOk=Date.now();x.icmsPor=USER?USER.email:'';salvar();render();toast('Guia de ICMS marcada como emitida.');}
+  if(d.desemb){const x=itens.find(i=>i.id==d.desemb);x.desembEm=Date.now();x.desembPor=USER?USER.email:'';salvar();render();toast('Marcada como desembaraçada: gerar a guia de ICMS.');}
+  if(d.qs){const x=itens.find(i=>i.id==d.qs);const ep=document.querySelector(`[data-qp="${d.qs}"]`),ei=document.querySelector(`[data-qi="${d.qs}"]`);const p=ep?ep.value.trim().toUpperCase():(x.proc||''),im=ei?ei.value.trim():(x.imp||'');
+    if(p&&!/^[AM]I-\d{2}\/\d+/.test(p)){toast('Use o formato AI-26/0000 (aéreo) ou MI-26/0000 (marítimo).');return;}
+    x.proc=p;x.imp=im;salvar();render();toast(modal(x)?'Salvo. Pronto para o e-mail '+(modal(x)==='aereo'?'aéreo.':'marítimo.'):'Salvo.');}
+  const zp=e.target.closest('[data-zap]'); if(zp){const x=itens.find(i=>i.id==zp.dataset.zap);if(x.canal)x.zapCanal=Date.now();else x.zapPrev=Date.now();salvar();toast('Abrindo o WhatsApp com a mensagem pronta. Escolha o grupo ou contato, se pedir, e envie.');setTimeout(render,300);}
+  const ag=e.target.closest('[data-ag]'); if(ag){e.preventDefault();const x=itens.find(i=>i.id==ag.dataset.ag);if(baixarLembrete(x)){x.agenda=Date.now();salvar();setTimeout(render,300);}}
+  const cv=e.target.closest('[data-conv]'); if(cv){const x=itens.find(i=>i.id==cv.dataset.conv);if(true){e.preventDefault();baixarConvite(x);}else toast('Abrindo a reunião no Outlook. Confira os participantes e clique em Enviar.');x.convite=Date.now();salvar();setTimeout(render,300);}
+  const a=e.target.closest('[data-mail]'); if(a){const x=itens.find(i=>i.id==a.dataset.mail); const em=montarEmail(x);
+    if(x.canal)x.mailCanal=Date.now(); else x.mailPrev=Date.now(); salvar();
+    if(em.bonito){e.preventDefault();baixarEml({para:em.para,cc:em.cc,assunto:em.assunto,html:montarEmailHTML(x)},(x.canal?'Canal-':'Previsao-')+String(x.proc||x.duimp).replace(/[^\w]+/g,''));
+      toast('E-mail baixado: abra o arquivo (no canto do Chrome). O Outlook abre o rascunho pronto, De: noreply — é só clicar em Enviar.');}
+    else{try{navigator.clipboard.writeText(em.corpo).catch(()=>{});}catch(err){}
+      toast('Abrindo seu e-mail. Se não abrir, o texto já está copiado — cole num e-mail novo.');}
+    setTimeout(render,300);}
+});
+$('lista').addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.target.dataset.qp||e.target.dataset.qi)){const id=e.target.dataset.qp||e.target.dataset.qi;document.querySelector(`[data-qs="${id}"]`).click();}});
+
+// ---- avisos falados ----
+const VKEY=KEY+'.voz';
+function vozCfg(){try{return JSON.parse(localStorage.getItem(VKEY)||'{}');}catch(e){return {};}}
+function vozSalva(){try{localStorage.setItem(VKEY,JSON.stringify({on:$('vozOn').checked,nome:$('vozNome').value.trim()}));}catch(e){}}
+{const v=vozCfg();$('vozOn').checked=!!v.on;$('vozNome').value=v.nome||'';$('vozOn').onchange=vozSalva;$('vozNome').onchange=vozSalva;}
+function falar(txt,forcar){
+  if(!forcar&&!$('vozOn').checked)return; if(!('speechSynthesis' in window))return;
+  try{const u=new SpeechSynthesisUtterance(txt);u.lang='pt-BR';u.rate=1;
+    const vs=speechSynthesis.getVoices(),v=vs.find(v=>/pt[-_]BR/i.test(v.lang)&&/Maria|Francisca|Google/i.test(v.name))||vs.find(v=>/pt[-_]BR/i.test(v.lang));if(v)u.voice=v;
+    speechSynthesis.speak(u);}catch(e){}
+}
+function quem(x){const p=String(x.proc||'').toUpperCase(),m=p.match(/^([AM])I-\d{2}\/(\d+)/);
+  const proc=m?(m[1]==='A'?'aéreo ':'marítimo ')+(+m[2]):(x.duimp?'DUIMP final '+x.duimp.replace(/\D/g,'').slice(-4):'');
+  const imp=String(x.imp||'').replace(/\b(LTDA|S\/?A|EIRELI|ME|EPP|DO BRASIL|BRASIL|COMERCIO|INDUSTRIA|TECNOLOGIAS?|E)\b\.?/gi,' ').replace(/[^A-Za-zÀ-ú0-9 ]/g,' ').trim().split(/\s+/).slice(0,1).join(' ');
+  return proc+(imp?' da '+imp.toLowerCase().replace(/(^|\s)\S/g,c=>c.toUpperCase()):'');}
+const nomeVoz=()=>($('vozNome').value.trim()||(USER?USER.email.split('@')[0].split('.')[0]:'')).replace(/^\w/,c=>c.toUpperCase());
+setTimeout(()=>{try{if(navigator.userActivation&&!navigator.userActivation.hasBeenActive)toast('Clique em qualquer lugar do Radar para liberar o som e a voz dos avisos (regra do navegador).');}catch(e){}},2500);
+$('salvaEd').onclick=()=>{if(!FB||!USER)return;const l=[...new Set($('editores').value.split(/[\s;,]+/).map(e=>e.trim().toLowerCase()).filter(e=>/@/.test(e)).concat([ADMIN]))];
+  FB.setDoc(FB.doc(FB.db,'radar_config','acesso'),{editores:l}).then(()=>toast('Editores salvos: '+l.length+'. Os demais são somente visualização.')).catch(erroFB);};
+$('ubtn').onclick=e=>{e.stopPropagation();$('udrop').hidden=!$('udrop').hidden;};
+document.addEventListener('click',e=>{if(!e.target.closest('.umenu'))$('udrop').hidden=true;});
+$('vozTeste').onclick=()=>{const ex=itens.find(x=>!x.canal&&x.proc&&x.imp)||{proc:'AI-26/5306',imp:'INTELCAV TECNOLOGIAS E CARTOES S.A.'};falar((nomeVoz()?nomeVoz()+', ':'')+'o canal do '+quem(ex)+' será revelado em um minuto.',true);};
+$('proxAlertas').addEventListener('click',e=>{const b=e.target.closest('[data-kf2]');if(!b)return;$('filtro').value=b.dataset.kf2;$('busca').value='';render();try{document.querySelector('.bar').scrollIntoView({behavior:'smooth',block:'start'});}catch(err){}});
+document.querySelectorAll('[data-kf]').forEach(b=>b.addEventListener('click',()=>{const v=b.dataset.kf;$('filtro').value=$('filtro').value===v?'':v;$('busca').value='';render();
+  try{document.querySelector('.bar').scrollIntoView({behavior:'smooth',block:'start'});}catch(e){}}));
+
+// ---- relógio e disparo dos alertas ----
+function tick(){
+  const n=new Date(); $('clock').textContent=pad(n.getHours())+':'+pad(n.getMinutes())+':'+pad(n.getSeconds());
+  $('today').textContent=n.toLocaleDateString('pt-BR',{weekday:'long',day:'2-digit',month:'2-digit'});
+  const antes=+$('antes').value; let mudou=false;
+  itens.forEach(x=>{ if(x.canal||!x.quando)return; const falta=x.quando-n.getTime(); const nome=[x.proc,x.imp].filter(Boolean).join(' – ');
+    if(antes&&falta<=antes*60000&&falta>0&&!avisados[x.id+':antes']){avisados[x.id+':antes']=1;mudou=true;notificar('Canal em '+antes+' min',x.duimp+(nome?' ('+nome+')':'')+' às '+fmt(new Date(x.quando)).slice(11,16));}
+    if(falta<=60000&&falta>0&&!avisados[x.id+':1min']){avisados[x.id+':1min']=1;mudou=true;falar((nomeVoz()?nomeVoz()+', ':'')+'o canal do '+quem(x)+' será revelado em um minuto.');}
+    if(falta<=0&&falta>-60*60000&&!avisados[x.id+':hora']){avisados[x.id+':hora']=1;mudou=true;falar((nomeVoz()?nomeVoz()+', ':'')+'chegou o horário do canal do '+quem(x)+'. Confira no Portal.');notificar('Chegou a Data/Hora prevista para revelação do Canal',x.duimp+(nome?' ('+nome+')':'')+'. Favor consultar no Portal Único e anotar a cor na tabela.');}
+  });
+  if(mudou)salvar();
+  let re=false;document.querySelectorAll('.count[data-q]').forEach(el=>{const f=+el.dataset.q-n.getTime();if(f>0)el.firstChild.textContent=rest(f);else re=true;});if(re)render();else hero();
+}
+const BM_SRC="(function(){\n  var RADAR='__RADAR_URL__';\n  var A='\\\\S{1,3}';\n  function toast(msg,cor){var t=document.getElementById('jl-radar-toast');if(!t){t=document.createElement('div');t.id='jl-radar-toast';\n    t.style.cssText='position:fixed;z-index:2147483647;right:20px;top:20px;max-width:400px;padding:14px 16px;border-radius:10px;font:14px/1.4 system-ui,sans-serif;color:#fff;box-shadow:0 8px 30px rgba(0,0,0,.25);cursor:pointer';\n    t.onclick=function(){t.remove();};document.body.appendChild(t);}\n    t.style.background=cor||'linear-gradient(120deg,#3557e0,#7247e6)';t.innerHTML=msg;clearTimeout(t._h);t._h=setTimeout(function(){t.remove();},15000);}\n  function esc(s){return String(s).replace(/[&\u003c>]/g,function(c){return {'&':'&amp;','\u003c':'&lt;','>':'&gt;'}[c];});}\n  /* junta o texto da p\u00e1gina, dos quadros (iframes) e de componentes com shadow DOM */\n  var nFrames=0,nShadow=0;\n  function coleta(doc,arr){\n    try{if(!doc||!doc.body)return;arr.push(doc.body.innerText||'');\n      var all=doc.querySelectorAll('*');for(var i=0;i\u003call.length;i++){if(all[i].shadowRoot){nShadow++;arr.push(all[i].shadowRoot.textContent||'');}}\n      var fr=doc.querySelectorAll('iframe,frame');for(var j=0;j\u003cfr.length;j++){try{var d=fr[j].contentDocument;if(d){nFrames++;coleta(d,arr);}}catch(e){}}\n    }catch(e){}}\n  function texto(){var arr=[];coleta(document,arr);var t=arr.join('\\n');try{t=t.normalize('NFC');}catch(e){}return t.replace(/[\u00a0\u2007\u202f]/g,' ');}\n  function textoBruto(){var arr=[];(function c(doc){try{arr.push(doc.body.textContent||'');var fr=doc.querySelectorAll('iframe,frame');for(var j=0;j\u003cfr.length;j++){try{if(fr[j].contentDocument)c(fr[j].contentDocument);}catch(e){}}}catch(e){}})(document);\n    var t=arr.join('\\n');try{t=t.normalize('NFC');}catch(e){}return t.replace(/[\u00a0\u2007\u202f]/g,' ');}\n  function R(s){return new RegExp(s,'i');}\n  function ler(){\n    var t=texto(),i=t.search(R('revela'+A+'o\\\\s+do\\\\s+canal'));if(i\u003c0)return null;\n    var depois=t.slice(i,i+1500),m=depois.match(/(\\d{2})\\/(\\d{2})\\/(\\d{4})\\s+(\\d{2}):(\\d{2})(?::(\\d{2}))?/);if(!m)return {semData:true};\n    var d=t.match(/(\\d{2}BR\\d{10})\\s*-?\\s*(\\d)/i)||textoBruto().match(/(\\d{2}BR\\d{10})\\s*-?\\s*(\\d)/i);\n    var ev=depois.match(R('Situa'+A+'o\\\\s+do\\\\s+evento\\\\s*:\\\\s*([^\\\\n\\\\r]+)')),op=depois.match(R('Tipo\\\\s+de\\\\s+opera'+A+'o\\\\s*:\\\\s*([^\\\\n\\\\r]+)'));\n    return {duimp:d?(d[1]+'-'+d[2]).toUpperCase():'',iso:m[3]+'-'+m[2]+'-'+m[1]+'T'+m[4]+':'+m[5]+':'+(m[6]||'00'),\n      br:m[1]+'/'+m[2]+'/'+m[3]+' '+m[4]+':'+m[5]+':'+(m[6]||'00'),def:R('data\\\\s+definitiva').test(depois.slice(0,500)),\n      ev:ev?ev[1].trim():'',op:op?op[1].trim():'',extra:extras(t)};}\n  function extras(a){\n    var c=textoBruto(),r={};\n    function pega(res){for(var i=0;i\u003cres.length;i++){var m=a.match(res[i])||c.match(res[i]);if(m&&m[1]&&m[1].trim())return m[1].replace(/\\s+/g,' ').trim();}return '';}\n    r.proc=pega([R('N\\\\s*/\\\\s*Refer'+A+'ncia\\\\.*\\\\s*:\\\\s*([A-Z]{2}-\\\\d{2}/\\\\d+)'),/\\b([AM]I-\\d{2}\\/\\d{3,6})\\b/]).toUpperCase();\n    r.imp=pega([R('Nome\\\\s+do\\\\s+importador\\\\s*:\\\\s*\\\\n\\\\s*([^\\\\n]+)'),R('Nome\\\\s+do\\\\s+importador\\\\s*:\\\\s*(.+?)\\\\s*(?:Endere'+A+'o\\\\s+do\\\\s+importador|$)')]);\n    r.ref=pega([R('Refer'+A+'ncia\\\\s+Cliente\\\\.*\\\\s*:\\\\s*([^\\\\n]+?)\\\\s*(?:\\\\n|FATURA|$)')]);\n    r.rec=pega([R('Recinto\\\\s+Alfandegado\\\\.*\\\\s*:\\\\s*([^\\\\n]+?)\\\\s*(?:\\\\n|Peso\\\\s+Bruto|$)')]);\n    r.urf=pega([R('URF\\\\s+Despacho\\\\.*\\\\s*:\\\\s*([^\\\\n]+?)\\\\s*(?:\\\\n|Recinto|$)')]);\n    var ende=pega([R('Endere'+A+'o\\\\s+do\\\\s+importador\\\\s*:\\\\s*\\\\n\\\\s*([^\\\\n]+)')]);r.uf=ufDe(ende);\n    r.cnpj=pega([R('CNPJ\\\\s+do\\\\s+importador\\\\s*:?\\\\s*\\\\n?\\\\s*([\\\\d./-]{14,18})')]);\n    for(var k in r)r[k]=r[k].replace(/\\|/g,'/').slice(0,120);\n    return r;}\n  function ufDe(e){var U='AC AL AM AP BA CE DF ES GO MA MG MS MT PA PB PE PI PR RJ RN RO RR RS SC SE SP TO'.split(' ');e=(e||'').toUpperCase();var m,u='',re=/(?:^|[\\s,\\/(-])([A-Z]{2})(?=$|[\\s,\\/).-])/g;while((m=re.exec(e)))if(U.indexOf(m[1])>=0)u=m[1];if(u)return u;var c=e.match(/\\b(\\d{2})\\d{3}-?\\d{3}\\b/);if(!c)return '';var n=+c[1];return n<20?'SP':n<29?'RJ':n<30?'ES':n<40?'MG':n<80?'':n<88?'PR':n<90?'SC':'RS';}\n  function lerCanal(t){var i=t.search(/Controle\\s+Aduaneiro/i);if(i\u003c0)return '';var j=t.search(/Controle\\s+Administrativo/i);\n    var seg=t.slice(i,j>i?j:i+900);var m=seg.match(/\\b(verde|amarelo|vermelho|cinza)\\b/i);return m?m[1].toLowerCase():'';}\n  function numero(t){var d=t.match(/(\\d{2}BR\\d{10})\\s*-?\\s*(\\d)/i)||textoBruto().match(/(\\d{2}BR\\d{10})\\s*-?\\s*(\\d)/i);return d?(d[1]+'-'+d[2]).toUpperCase():'';}\n  function copiar(s,cb){if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(s).then(function(){cb(true);},function(){cb(fallback(s));});}else cb(fallback(s));}\n  function fallback(s){try{var a=document.createElement('textarea');a.value=s;a.style.position='fixed';a.style.opacity='0';document.body.appendChild(a);a.select();var ok=document.execCommand('copy');a.remove();return ok;}catch(e){return false;}}\n  function diagnostico(motivo){\n    var t=texto(),k=t.search(/canal/i);\n    var info='RADAR-DEBUG|'+motivo+'|url:'+location.pathname+location.hash.slice(0,40)+'|frames:'+nFrames+'|shadow:'+nShadow+'|len:'+t.length+'|trecho:'+(k>=0?t.slice(Math.max(0,k-120),k+220):t.slice(0,300)).replace(/\\s+/g,' ')+\n      '|codes:'+(k>=0?Array.prototype.map.call(t.slice(Math.max(0,k-30),k),function(ch){return ch.charCodeAt(0);}).join(','):'');\n    copiar(info,function(ok){toast('\u003cb>N\u00e3o consegui ler a an\u00e1lise de risco.\u003c/b>\u003cbr>'+(ok?'Copiei um diagn\u00f3stico: cole (Ctrl+V) na conversa com o Claude para ele ajustar o bot\u00e3o.':'Mande um print para o Claude.'),'#b7791f');});}\n  function enviar(r){\n    if(r.canal){var x0=r.extra||{};var l0='RADAR-DUIMP|'+r.duimp+'|'+(r.iso||'')+'|'+(r.def?'D':'E')+'|'+(r.ev||'')+'|'+(r.op||'')+'|'+(x0.proc||'')+'|'+(x0.imp||'')+'|'+(x0.ref||'')+'|'+(x0.rec||'')+'|'+(x0.urf||'')+'|'+r.canal+'|'+(x0.uf||'')+'|'+(x0.cnpj||'');\n      var cores={verde:'#14975a',amarelo:'#c98a00',vermelho:'#d93636',cinza:'#7c8299'};\n      copiar(l0,function(ok){toast('\u003cb>'+r.duimp+'\u003c/b>'+(x0.proc?' \u00b7 '+esc(x0.proc):'')+'\u003cbr>Canal revelado: \u003cb>'+r.canal.toUpperCase()+'\u003c/b>\u003cbr>'+(ok?'Copiado. Ao voltar para o Radar, a cor \u00e9 anotada sozinha.':'N\u00e3o consegui copiar.'),cores[r.canal]);});return;}\n    if(r.semData){toast('\u003cb>Sem previs\u00e3o ainda.\u003c/b>\u003cbr>O evento revelador n\u00e3o chegou (ex.: carga sem presen\u00e7a). Clique de novo mais tarde.','#b7791f');return;}\n    if(!r.duimp){diagnostico('sem-numero');return;}\n    var x=r.extra||{};\n    var linha='RADAR-DUIMP|'+r.duimp+'|'+r.iso+'|'+(r.def?'D':'E')+'|'+r.ev+'|'+r.op+'|'+(x.proc||'')+'|'+(x.imp||'')+'|'+(x.ref||'')+'|'+(x.rec||'')+'|'+(x.urf||'')+'||'+(x.uf||'')+'|'+(x.cnpj||'');\n    copiar(linha,function(ok){toast('\u003cb>'+r.duimp+'\u003c/b>'+(x.proc?' \u00b7 '+esc(x.proc):'')+(x.imp?'\u003cbr>'+esc(x.imp):'')+'\u003cbr>Canal previsto: \u003cb>'+r.br+'\u003c/b>'+(r.def?' (definitiva)':' (estimativa)')+\n      '\u003cbr>'+(ok?'Copiado. Ao voltar para o Radar, ela entra sozinha. Pode continuar no Portal.':'N\u00e3o consegui copiar: '+esc(linha)));});}\n  function janelaAberta(){return R('Detalhes\\\\s+da\\\\s+an'+A+'lise\\\\s+de\\\\s+risco[\\\\s\\\\S]{0,40}(Data|Hora|\u00d7|x)').test(texto())&&R('revela'+A+'o').test(texto());}\n  function abrirJanela(){\n    var docs=[document];(function c(doc){var fr=doc.querySelectorAll('iframe,frame');for(var j=0;j\u003cfr.length;j++){try{if(fr[j].contentDocument){docs.push(fr[j].contentDocument);c(fr[j].contentDocument);}}catch(e){}}})(document);\n    for(var q=0;q\u003cdocs.length;q++){var els=docs[q].querySelectorAll('a,button,[role=button],[role=link]');\n      for(var k=0;k\u003cels.length;k++){if(R('detalhes\\\\s+da\\\\s+an'+A+'lise\\\\s+de\\\\s+risco').test((els[k].textContent||'').replace(/\u00a0/g,' '))){els[k].click();return true;}}}\n    return false;}\n  var t0=texto(),cn=lerCanal(t0);\n  if(cn){var rr=ler()||{};rr.canal=cn;rr.duimp=rr.duimp||numero(t0);rr.extra=rr.extra||extras(t0);if(!rr.duimp){diagnostico('canal-sem-numero');return;}enviar(rr);return;}\n  var r=ler();if(r){enviar(r);return;}\n  if(janelaAberta()){diagnostico('janela-aberta-sem-leitura');return;}\n  if(!abrirJanela()){diagnostico('link-nao-achado');return;}\n  var n=0,h=setInterval(function(){var r=ler();n++;if(r||n>30){clearInterval(h);if(r)enviar(r);else diagnostico('janela-nao-abriu');}},200);\n})();\n";
+const bmHref='javascript:'+encodeURIComponent(BM_SRC.replace('__RADAR_URL__',RADAR_URL));
+$('bm').setAttribute('href',bmHref);
+$('copiarBm').onclick=async()=>{try{await navigator.clipboard.writeText(bmHref);toast('Código copiado. Crie um favorito e cole no campo URL.');}catch(e){toast('Não consegui copiar.');}};
+{['mAereo','mMar','mCc','mOut','wAereo','wMar','mFmt','ufIcms'].forEach(id=>$(id).addEventListener('change',()=>{CFG={...CFG,ufsIcms:$('ufIcms').value.toUpperCase().trim()||'RS',aereo:$('mAereo').value.trim(),mar:$('mMar').value.trim(),cc:$('mCc').value.trim(),out:$('mOut').value,waereo:$('wAereo').value.trim(),wmar:$('wMar').value.trim(),formato:$('mFmt').value};salvarCfg();render();toast('Configuração salva para toda a equipe.');}));}
+function modal(x){const p=(x.proc||'').toUpperCase();return p.startsWith('AI')?'aereo':p.startsWith('MI')?'mar':'';}
+function limpa(l){return (l||'').split(/[;,\s]+/).filter(e=>/@/.test(e)).join(';');}
+function montarEmail(x){
+  const m=lerMails(),g=modal(x),para=limpa(g==='aereo'?m.aereo:g==='mar'?m.mar:''),cc=limpa(m.cc);
+  const rot=g==='aereo'?'Aéreo':'Marítimo', d=new Date(x.quando||0), hm=x.quando?fmt(d).slice(0,5)+' às '+fmt(d).slice(11,16):'(a consultar)';
+  const assunto=x.canal?`[${rot}] Canal ${x.canal.toUpperCase()} – DUIMP ${x.duimp} – ${x.proc}${x.imp?' – '+x.imp:''}`
+    :`[${rot}] Canal DUIMP ${x.duimp} – ${x.proc}${x.imp?' – '+x.imp:''} – previsto ${hm}`;
+  const corpo=['Prezado (a),','',
+    x.canal?'Informamos que o canal da DUIMP abaixo foi revelado.':'Segue a previsão de revelação do canal da DUIMP abaixo para acompanhamento.','',
+    x.canal?'✅ CANAL '+x.canal.toUpperCase():(x.quando?'⏰ PREVISÃO DO CANAL: '+fmt(d).slice(0,10)+' às '+fmt(d).slice(11,16)+(x.definitiva?' (data definitiva)':' (estimativa – pode mudar)'):'⏰ PREVISÃO DO CANAL: a consultar no Portal Único'),'',
+    '▸ Processo: '+x.proc+' ('+rot+')', x.ref?'▸ Ref. cliente: '+x.ref:null, x.imp?'▸ Importador: '+x.imp:null, '▸ DUIMP: '+x.duimp,
+    x.rec?'▸ Recinto: '+x.rec:null, x.urf?'▸ URF de despacho: '+x.urf:null,
+    '▸ Canal: '+(x.canal?x.canal.toUpperCase():'aguardando revelação'),'',
+    '────────────────────────────',
+    'Consulta: Portal Único Siscomex › Declaração Única de Importação › Consultar Duimp.',
+    'Se a DUIMP for retificada antes da revelação, a data/hora é recalculada.','',''].filter(l=>l!==null).filter((l,i,a)=>l!==''||a[i-1]!=='').join('\r\n');
+  const bonito=lerMails().formato!=='simples';
+  return {g,para,cc,assunto,corpo,bonito,href:'mailto:'+para+'?'+(cc?'cc='+encodeURIComponent(cc)+'&':'')+'subject='+encodeURIComponent(assunto)+(bonito?'':'&body='+encodeURIComponent(corpo))};
+}
+function isoTZ(ms){const d=new Date(ms),o=-d.getTimezoneOffset(),sg=o>=0?'+':'-',a=Math.abs(o);return toLocalInput(d)+sg+pad(Math.floor(a/60))+':'+pad(a%60);}
+function montarEmailHTML(x){
+  const g=modal(x), rot=g==='aereo'?'Aéreo':g==='mar'?'Marítimo':'', d=x.quando?new Date(x.quando):null;
+  const cor=x.canal?({verde:'#14975a',amarelo:'#c98a00',vermelho:'#d93636',cinza:'#7c8299'})[x.canal]:'#3557e0';
+  const e=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  const F="font-family:Calibri,'Segoe UI',Arial,sans-serif;";
+  const linha=(k,v)=>v?`<tr><td style="${F}padding:9px 14px;border-bottom:1px solid #e9ecf5;color:#5f6787;font-size:13px;width:150px;vertical-align:top">${k}</td><td style="${F}padding:9px 14px;border-bottom:1px solid #e9ecf5;color:#18203f;font-size:14px;font-weight:bold">${v}</td></tr>`:'';
+  const topo=x.canal
+    ?`<div style="${F}font-size:13px;color:#ffffff;opacity:.9">Canal revelado</div><div style="${F}font-size:28px;font-weight:bold;color:#ffffff;letter-spacing:.5px">CANAL ${e(x.canal.toUpperCase())}</div>`
+    :`<div style="${F}font-size:13px;color:#ffffff;opacity:.9">&#9200; Previsão de revelação do canal</div><div style="${F}font-size:28px;font-weight:bold;color:#ffffff">${d?e(fmt(d).slice(0,5))+' às '+e(fmt(d).slice(11,16)):'A consultar'}</div><div style="${F}font-size:12px;color:#ffffff;margin-top:4px">${d?(x.definitiva?'Data definitiva – o evento revelador já chegou':'Estimativa – pode mudar'):'Consultar no Portal Único'}</div>`;
+  const chip=x.canal?`<span style="${F}display:inline-block;background:${cor};color:#fff;border-radius:12px;padding:3px 12px;font-size:12px;font-weight:bold">${e(x.canal.toUpperCase())}</span>`
+    :`<span style="${F}display:inline-block;background:#eef1fb;color:#5f6787;border-radius:12px;padding:3px 12px;font-size:12px;font-weight:bold">AGUARDANDO REVELAÇÃO</span>`;
+  return `<div style="${F}font-size:14px;color:#18203f">
+<p style="${F}margin:0 0 10px">Prezado (a),</p>
+<p style="${F}margin:0 0 16px">${x.canal?'Informamos que o canal da DUIMP abaixo foi revelado.':'Segue a previsão de revelação do canal da DUIMP abaixo para acompanhamento.'}</p>
+<table cellpadding="0" cellspacing="0" border="0" style="width:580px;max-width:100%;border:1px solid #dfe3ef;border-radius:10px;border-collapse:separate;overflow:hidden">
+<tr><td style="background:${cor};padding:16px 18px">${topo}</td></tr>
+<tr><td style="padding:0"><table cellpadding="0" cellspacing="0" border="0" style="width:100%;border-collapse:collapse">
+${linha('Processo',e(x.proc)+(rot?` <span style="${F}font-weight:normal;color:#5f6787;font-size:12px">(${rot})</span>`:''))}
+${linha('Ref. cliente',e(x.ref))}
+${linha('Importador',e(x.imp))}
+${linha('DUIMP',e(x.duimp))}
+${linha('Recinto',e(x.rec))}
+${linha('URF de despacho',e(x.urf))}
+${linha('Canal',chip)}
+</table></td></tr>
+<tr><td style="${F}background:#f6f7fb;padding:10px 14px;font-size:12px;color:#5f6787">Consulta: Portal Único Siscomex › Declaração Única de Importação › Consultar Duimp.<br>Se a DUIMP for retificada antes da revelação, a data/hora é recalculada.</td></tr>
+</table>
+<p style="${F}margin:18px 0 0">Atenciosamente,</p><p style="margin:10px 0 0;font-family:Arial,sans-serif;font-size:10pt;color:#4f7f2a"><b>Aduana Proj. Desp. Transp. Ltda</b></p><p style="margin:0;font-family:Arial,sans-serif;font-size:9pt;color:#4f7f2a">Rua Líbero Badaró, 377 - 10º andar – Cj. 1007<br>CEP: 01009-906 &nbsp;São Paulo / SP</p></div>`;
+}
+
+function montarZap(x){
+  const m=lerMails(),g=modal(x);let num=String(g==='aereo'?m.waereo:g==='mar'?m.wmar:'').replace(/\D/g,'');
+  if(num&&num.length<=11)num='55'+num;
+  const rot=g==='aereo'?'Aéreo':g==='mar'?'Marítimo':'', d=x.quando?new Date(x.quando):null;
+  const linhas=x.canal?[`*Canal ${x.canal.toUpperCase()}* – DUIMP ${x.duimp}`]:[`⏰ *Canal da DUIMP ${x.duimp}*`];
+  linhas.push(`Processo: ${x.proc||'—'}${rot?' ('+rot+')':''}`);
+  if(x.imp)linhas.push('Importador: '+x.imp);
+  if(x.ref)linhas.push('Ref. cliente: '+x.ref);
+  if(x.rec)linhas.push('Recinto: '+x.rec);
+  if(!x.canal)linhas.push(d?`Revelação prevista: *${fmt(d).slice(0,5)} às ${fmt(d).slice(11,16)}*${x.definitiva?' (definitiva)':' (estimativa)'}`:'Revelação: a consultar no Portal Único');
+  linhas.push(x.canal?'Canal já revelado no Portal Único.':'Favor acompanhar no Portal Único.');
+  return 'https://wa.me/'+num+'?text='+encodeURIComponent(linhas.join('\n'));
+}
+function montarLembrete(x){
+  const m=lerMails(),base=m.out==='live'?'https://outlook.live.com':'https://outlook.office.com';
+  const nome=[x.proc,x.imp].filter(Boolean).join(' – ');
+  const corpo=['Verificar o canal da DUIMP '+x.duimp+(nome?' ('+nome+')':'')+'.','Previsão: '+fmt(new Date(x.quando))+(x.definitiva?' (definitiva)':' (estimativa)'),'',
+    'Portal Único > Declaração Única de Importação > Consultar Duimp','https://portalunico.siscomex.gov.br/'].join('\n');
+  const q=new URLSearchParams({subject:'⏰ Verificar canal – DUIMP '+x.duimp+(x.proc?' – '+x.proc:''),body:corpo,startdt:isoTZ(x.quando),enddt:isoTZ(x.quando+15*60000),location:'Portal Único Siscomex'});
+  return base+'/calendar/0/deeplink/compose?'+q.toString().replace(/\+/g,'%20');
+}
+function gerarICS(x,soEu){
+  const e=montarEmail(x), ini=x.quando, fim=x.quando+15*60000;
+  const u=t=>{const d=new Date(t);return d.getUTCFullYear()+pad(d.getUTCMonth()+1)+pad(d.getUTCDate())+'T'+pad(d.getUTCHours())+pad(d.getUTCMinutes())+pad(d.getUTCSeconds())+'Z';};
+  const tx=v=>String(v).replace(/\\/g,'\\\\').replace(/;/g,'\\;').replace(/,/g,'\\,').replace(/\r?\n/g,'\\n');
+  const dobra=l=>{const out=[];let a=l;while(a.length>73){out.push(a.slice(0,73));a=' '+a.slice(73);}out.push(a);return out.join('\r\n');};
+  const titulo='⏰ Canal DUIMP '+x.duimp+(x.proc?' – '+x.proc:'')+(x.imp?' – '+x.imp:'');
+  const html='<html><body>'+montarEmailHTML(x)+'</body></html>';
+  const att=soEu?[]:(e.para?e.para.split(';'):[]).concat(e.cc?e.cc.split(';'):[]).filter(Boolean).map(m=>'ATTENDEE;ROLE=REQ-PARTICIPANT;RSVP=FALSE:mailto:'+m);
+  const L=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//JL//Radar do Canal//PT-BR','METHOD:PUBLISH','BEGIN:VEVENT',
+    'UID:radar-'+(soEu?'eu-':'')+docId(x.duimp)+'@aduana.org','DTSTAMP:'+u(Date.now()),'DTSTART:'+u(ini),'DTEND:'+u(fim),
+    'SUMMARY:'+tx(soEu?'⏰ Verificar canal – DUIMP '+x.duimp+(x.proc?' – '+x.proc:''):titulo),'LOCATION:'+tx('Portal Único Siscomex'),'DESCRIPTION:'+tx(soEu?lembreteTexto(x):e.corpo),...(soEu?[]:['X-ALT-DESC;FMTTYPE=text/html:'+tx(html)]),
+    ...att,'TRANSP:OPAQUE','BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+tx(titulo),'TRIGGER:-PT1M','END:VALARM','END:VEVENT','END:VCALENDAR'];
+  return L.map(dobra).join('\r\n');
+}
+function lembreteTexto(x){const nome=[x.proc,x.imp].filter(Boolean).join(' – ');
+  return ['Verificar o canal da DUIMP '+x.duimp+(nome?' ('+nome+')':'')+'.','Previsão: '+fmt(new Date(x.quando))+(x.definitiva?' (definitiva)':' (estimativa)'),'',
+    'Portal Único > Declaração Única de Importação > Consultar Duimp','https://portalunico.siscomex.gov.br/'].join('\n');}
+function baixarArquivo(txt,nome){try{const b=new Blob([txt],{type:'text/calendar;charset=utf-8'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=nome;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},800);return true;}catch(err){toast('Não consegui gerar o arquivo.');return false;}}
+function baixarLembrete(x){
+  if(!baixarArquivo(gerarICS(x,true),'lembrete-'+(x.proc||x.duimp).replace(/[^\w-]+/g,'-')+'.ics'))return false;
+  toast('Lembrete baixado: abra o arquivo (embaixo/no canto do Chrome). O Outlook do computador abre o compromisso — clique em "Salvar e Fechar".');return true;}
+function baixarConvite(x){
+  const ics=gerarICS(x), e=montarEmail(x);
+  try{const b=new Blob([ics],{type:'text/calendar;charset=utf-8'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='convite-'+(x.proc||x.duimp).replace(/[^\w-]+/g,'-')+'.ics';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},800);}catch(err){toast('Não consegui gerar o convite.');return;}
+  try{navigator.clipboard.writeText([e.para,e.cc].filter(Boolean).join('; ')).catch(()=>{});}catch(err){}
+  toast('Convite baixado: abra o arquivo (aparece embaixo no Chrome). No Outlook, clique em "Convidar Participantes", cole os e-mails (Ctrl+V, já copiados), escolha De: noreply e Enviar.');
+}
+function montarConvite(x){
+  const e=montarEmail(x),m=lerMails(),base=m.out==='live'?'https://outlook.live.com':'https://outlook.office.com';
+  const todos=[e.para,e.cc].filter(Boolean).join(';');
+  const assunto=(x.canal?e.assunto:e.assunto.replace(' – previsto ',' – revelação ')).replace(/^\[/,'⏰ [');
+  const q=new URLSearchParams({subject:assunto,body:e.corpo.replace(/\r\n/g,'\n'),startdt:isoTZ(x.quando),enddt:isoTZ(x.quando+15*60000),to:todos,location:'Portal Único Siscomex'});
+  return base+'/calendar/0/deeplink/compose?'+q.toString().replace(/\+/g,'%20');
+}
+// ---- app de desktop (Windows) ----
+let dk=null;
+function iconePNG(px){const c=document.createElement('canvas');c.width=c.height=px;const g=c.getContext('2d'),r=px/2;
+  const gr=g.createLinearGradient(0,0,px,px);gr.addColorStop(0,'#3557e0');gr.addColorStop(1,'#7247e6');
+  g.fillStyle=gr;g.beginPath();g.arc(r,r,r,0,7);g.fill();
+  g.strokeStyle='rgba(255,255,255,.45)';g.lineWidth=px/40;[0.72,0.48,0.24].forEach(f=>{g.beginPath();g.arc(r,r,r*f,0,7);g.stroke();});
+  g.fillStyle='rgba(255,255,255,.35)';g.beginPath();g.moveTo(r,r);g.arc(r,r,r*0.92,-1.2,-0.3);g.closePath();g.fill();
+  g.fillStyle='#fff';g.font='600 '+(px*0.34)+'px Georgia,serif';g.textAlign='center';g.textBaseline='middle';g.fillText('JL',r,r+px*0.02);
+  g.fillStyle='#ffd166';g.beginPath();g.arc(r+r*0.5,r-r*0.42,px/18,0,7);g.fill();
+  return c.toDataURL('image/png');}
+async function bandeja(){
+  if(!dk||!dk.tray)return; try{if((await dk.permissions.state('menu-bar'))!=='granted')return;}catch(e){return;}
+  const n=itens.filter(x=>!x.canal&&x.quando>Date.now()).sort((a,b)=>a.quando-b.quando)[0];
+  dk.tray.set({icon:iconePNG(64),iconIsTemplate:false,title:'Radar do Canal',
+    toolTip:n?('Próximo canal '+fmt(new Date(n.quando)).slice(11,16)+' – '+n.duimp+(n.proc?' – '+n.proc:'')):'Nenhuma DUIMP aguardando canal',
+    menu:[{label:'Abrir Radar',click:()=>dk.window.show().catch(()=>{})},{label:'Abrir Portal Único',href:'https://portalunico.siscomex.gov.br/'}]}).catch(()=>{});
+}
+try{window.claude&&window.claude.use&&window.claude.use('desktop').then(async d=>{
+  if(d&&d.notification){dk=d; d.app.dock.setIcon(iconePNG(256)).catch(()=>{});
+    try{const st=await d.permissions.state();if(st.notifications==='granted')$('perm').textContent='Avisos do Windows ativos ✓';}catch(e){}
+    bandeja(); setInterval(bandeja,60000);
+  } else if(d&&d.install){try{if((await d.install.state())==='available')$('instalar').style.display='inline-flex';}catch(e){}}
+}).catch(()=>{});}catch(e){}
+$('instalar').onclick=async()=>{try{const r=await dk_install();if(r==='installed')toast('Instalando o Radar como app. Depois abra pelo menu Iniciar.');}catch(e){toast('Não foi possível instalar agora.');}};
+async function dk_install(){const d=await window.claude.use('desktop');return d.install.request();}
+// ---- importar Excel de acompanhamento do Sigraweb ----
+function carregaXLSX(){return new Promise((ok,er)=>{if(window.XLSX)return ok(window.XLSX);const sc=document.createElement('script');
+  sc.src='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';sc.onload=()=>ok(window.XLSX);sc.onerror=()=>er(new Error('não carregou o leitor de Excel'));document.head.appendChild(sc);});}
+const semAc=t=>String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/\s+/g,' ').trim();
+function dataBR(v){if(!v)return null;if(v instanceof Date)return isNaN(v)?null:v.getTime();if(typeof v==='number'){return Math.round((v-25569)*86400000)+new Date().getTimezoneOffset()*60000;}
+  const m=String(v).match(/(\d{2})\/(\d{2})\/(\d{4})(?:\s+(\d{2}):(\d{2})(?::(\d{2}))?)?/);if(!m)return null;return new Date(+m[3],+m[2]-1,+m[1],+(m[4]||0),+(m[5]||0),+(m[6]||0)).getTime();}
+function corCanal(v){const t=semAc(v);return /verde/.test(t)?'verde':/amarel/.test(t)?'amarelo':/vermelh/.test(t)?'vermelho':/cinza/.test(t)?'cinza':'';}
+$('impXls').onclick=()=>$('fXls').click();
+$('fXls').onchange=async e=>{
+  const f=e.target.files[0]; e.target.value=''; if(!f)return;
+  try{toast('Lendo '+f.name+'…'); const X=await carregaXLSX(); const wb=X.read(await f.arrayBuffer(),{cellDates:true});
+    const nomeAba=wb.SheetNames.find(n=>semAc(n)==='acompanhamento')||wb.SheetNames[0];
+    const linhas=X.utils.sheet_to_json(wb.Sheets[nomeAba],{defval:'',raw:true});
+    let novos=0,atual=0,ign=0,semPrev=0;
+    linhas.forEach(L=>{
+      const c={};Object.keys(L).forEach(k=>c[semAc(k)]=L[k]);
+      if(String(c['cancelado']||'').trim()){ign++;return;}
+      let reg=String(c['codigo de registro']||'').replace(/[^0-9A-Za-z]/g,'').toUpperCase();
+      if(!/^\d{2}BR\d{11}$/.test(reg)){ign++;return;}
+      const duimp=reg.slice(0,-1)+'-'+reg.slice(-1);
+      const ant=itens.find(x=>x.duimp===duimp);
+      const dados={proc:String(c['codigo']||'').trim().toUpperCase(),imp:String(c['importador']||'').trim(),rec:String(c['recinto']||'').trim(),
+        analista:String(c['analista despachante']||'').trim(),merc:String(c['observacao do processo']||'').trim(),idSigra:String(c['id sigra']||'').trim(),
+        modalTxt:String(c['modal']||'').trim(),registro:dataBR(c['registro']),presenca:dataBR(c['presenca de carga']),lib:dataBR(c['liberacao'])};
+      const canal=corCanal(c['canal rfb']);
+      if(ant){Object.keys(dados).forEach(k=>{if(dados[k])ant[k]=dados[k];});if(canal&&!ant.canal){ant.canal=canal;ant.canalEm=ant.canalEm||Date.now();}atual++;if(!ant.quando&&!ant.canal)semPrev++;}
+      else{itens.push({id:Date.now()+Math.random(),duimp,quando:null,definitiva:false,evento:'',oea:'',canal,canalEm:canal?Date.now():null,criado:Date.now(),ref:'',urf:'',...dados});novos++;if(!canal)semPrev++;}
+    });
+    salvar();render();
+    toast(`${novos} DUIMP(s) novas, ${atual} atualizadas${ign?', '+ign+' ignoradas (canceladas ou sem registro)':''}. ${semPrev?semPrev+' sem previsão: use o botão "Enviar ao Radar" no Portal em cada uma.':''}`);
+  }catch(err){toast('Não consegui ler o arquivo: '+err.message);}
+};
+// ---- indicadores ----
+function indicadores(){
+  const feitos=itens.filter(x=>x.canal); const box=$('indic');
+  if(!feitos.length){box.innerHTML='<h2>Indicadores</h2><div class="ivazio">Os indicadores aparecem conforme você anota os canais (ou importa o Excel do Sigraweb com a coluna Canal RFB).</div>';return;}
+  const ord=['verde','amarelo','vermelho','cinza'], cnt=c=>feitos.filter(x=>x.canal===c).length, tot=feitos.length;
+  const barra=lista=>{const t=lista.length||1;return '<div class="stack">'+ord.map(c=>{const n=lista.filter(x=>x.canal===c).length;return n?`<i style="width:${n/t*100}%;background:${CANAIS[c]}" title="${c}: ${n}"></i>`:'';}).join('')+'</div>';};
+  const grupo=(campo,max)=>{const m={};feitos.forEach(x=>{const k=campo==='rec'?recCurto(x.rec):(String(x[campo]||'—').replace(/[.\s]+$/,'').replace(/\s+/g,' ').trim().toUpperCase()||'—');(m[k]=m[k]||[]).push(x);});
+    return Object.entries(m).sort((a,b)=>b[1].length-a[1].length).slice(0,max).map(([k,l])=>{const nv=l.filter(x=>x.canal!=='verde').length;
+      return `<div class="irow"><span class="nm" title="${esc(k)}">${esc(k)}</span>${barra(l)}<span class="n" title="${nv} fora do verde">${l.length}</span></div>`;}).join('');};
+  const tempos=feitos.map(x=>{const ini=x.registro||x.criado;return x.quando&&ini&&x.quando>ini?(x.quando-ini)/3600000:null;}).filter(v=>v!=null);
+  const media=tempos.length?tempos.reduce((a,b)=>a+b,0)/tempos.length:null;
+  const fmtH=h=>h==null?'—':h<1?Math.round(h*60)+' min':h<48?h.toFixed(1).replace('.',',')+' h':(h/24).toFixed(1).replace('.',',')+' dias';
+  const ae=feitos.filter(x=>modal(x)==='aereo'),ma=feitos.filter(x=>modal(x)==='mar');
+  box.innerHTML=`<h2>Indicadores <span class="muted" style="font:400 13px Inter">· ${tot} canal(is) anotado(s)</span></h2><div class="igrid">
+    <div class="ibox"><h3>Canais</h3><div class="big2">${Math.round(cnt('verde')/tot*100)}% <span style="font-size:15px;color:var(--verde)">verde</span></div>${barra(feitos)}
+      <div class="leg2">${ord.map(c=>`<span><i style="background:${CANAIS[c]}"></i>${c} <b>${cnt(c)}</b></span>`).join('')}</div>
+      <div class="leg2" style="margin-top:10px"><span>Aéreo: <b>${ae.length?Math.round(ae.filter(x=>x.canal==='verde').length/ae.length*100)+'% verde':'—'}</b></span><span>Marítimo: <b>${ma.length?Math.round(ma.filter(x=>x.canal==='verde').length/ma.length*100)+'% verde':'—'}</b></span></div></div>
+    <div class="ibox"><h3>Por cliente</h3>${grupo('imp',6)}</div>
+    <div class="ibox"><h3>Por recinto</h3>${grupo('rec',6)}</div>
+    <div class="ibox"><h3>Tempo médio até o canal</h3><div class="big2">${fmtH(media)}</div><div class="leg2" style="margin-top:8px">Do registro da DUIMP até a revelação${tempos.length?' · base: '+tempos.length+' DUIMP(s)':''}. Com o Excel do Sigraweb, usa a data de registro; sem ele, a hora em que entrou no Radar.</div>
+      ${itens.some(x=>x.analista&&x.canal)?'<h3 style="margin-top:16px">Por analista</h3>'+grupo('analista',4):''}</div>
+  </div>`;
+}
+// ---- modo TV ----
+function tvRender(){
+  if($('tv').hidden)return; const n=new Date(); $('tvClock').textContent=pad(n.getHours())+':'+pad(n.getMinutes())+':'+pad(n.getSeconds());
+  const pend=itens.filter(x=>!x.canal&&x.quando&&x.quando>n-15*60000).sort((a,b)=>a.quando-b.quando);
+  if(!pend.length){$('tvLista').innerHTML='<div class="tvvazio">Nenhuma DUIMP aguardando canal</div>';return;}
+  $('tvLista').innerHTML=pend.slice(0,12).map(x=>{const f=x.quando-n;const cls=f<=0?'now':f<=30*60000?'soon':'';const g=modal(x);
+    return `<div class="tvrow ${cls}"><i class="d"></i><div><div class="p">${esc(x.proc||x.duimp)}</div><div class="s">${esc(x.duimp)}${g?' · '+(g==='aereo'?'Aéreo':'Marítimo'):''}</div></div>
+      <div class="s" style="font-size:20px;color:var(--ink)">${esc(x.imp||'—')}${x.analista?'<div class="s">'+esc(x.analista)+'</div>':''}</div>
+      <div class="h">${fmt(new Date(x.quando)).slice(11,16)}<div class="s" style="text-align:right">${fmt(new Date(x.quando)).slice(0,5)}</div></div>
+      <div class="c">${f>0?rest(f):'AGORA'}</div></div>`;}).join('');
+}
+function tvAbrir(){ $('tv').hidden=false; tvRender(); try{document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen().catch(()=>{});}catch(e){} }
+function tvFechar(){ $('tv').hidden=true; try{document.fullscreenElement&&document.exitFullscreen().catch(()=>{});}catch(e){} }
+$('tvBtn').onclick=tvAbrir; $('tvSair').onclick=tvFechar;
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('tv').hidden)tvFechar();});
+document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement&&!$('tv').hidden){}});
+
+
+
+/* ===== rascunho .eml (Outlook do computador, De: noreply) ===== */
+function baixarEml(o,nome){
+  const m=['X-Unsent: 1','From: noreply@aduana.org','To: '+endList(o.para||'')];
+  if(o.cc)m.push('Cc: '+endList(o.cc));
+  m.push('Subject: '+cab(o.assunto||''),'MIME-Version: 1.0','Content-Type: text/html; charset="utf-8"','Content-Transfer-Encoding: base64','',linhas76(b64utf8('<html><head><meta charset="utf-8"></head><body>'+o.html+'</body></html>')));
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([m.join('\r\n')],{type:'message/rfc822'}));a.download=nome+'.eml';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},1500);
+}
+$('autoMail').addEventListener('change',()=>{CFG={...CFG,autoMail:$('autoMail').checked};salvarCfg();toast('Configuração salva para toda a equipe.');});
+/* ===== WhatsApp da equipe (CallMeBot) ===== */
+let ZAP_ED=null;
+function zapLer(){try{return JSON.parse(CFG.zapEquipe||'[]');}catch(e){return [];}}
+function zapDesenha(){
+  const l=ZAP_ED||zapLer();
+  if($('zapLista').querySelector('.zapRow')&&JSON.stringify(zapColhe())===JSON.stringify(l))return;   // já está na tela: não redesenha (não perde o que está sendo digitado)
+  const ev=[['canal','Canal revelado'],['icms','Gerar guia de ICMS'],['falha','Robô não conseguiu ler']];
+  $('zapLista').innerHTML=l.length?l.map((p,i)=>`<div class="zapRow" data-zi="${i}"><input data-zf="nome" placeholder="Nome" value="${esc(p.nome||'')}"><input data-zf="tel" placeholder="Celular com DDD (ex.: 11 99999-9999)" value="${esc(p.tel||'')}"><input data-zf="key" placeholder="apikey do CallMeBot" value="${esc(p.key||'')}"><span style="display:flex;gap:4px"><button class="sm" type="button" data-zt="${i}">Testar</button><button class="sm ic" type="button" data-zx="${i}" title="Tirar">✕</button></span>
+    <div class="zapEv">${ev.map(([k,t])=>`<label><input type="checkbox" data-ze="${k}" ${p[k]===false?'':'checked'}> ${t}</label>`).join('')}</div></div>`).join(''):'<div class="hint">Ninguém cadastrado ainda.</div>';
+}
+function zapColhe(){return [...document.querySelectorAll('#zapLista .zapRow')].map(r=>{const o={};r.querySelectorAll('[data-zf]').forEach(i=>o[i.dataset.zf]=i.value.trim());r.querySelectorAll('[data-ze]').forEach(c=>o[c.dataset.ze]=c.checked);return o;});}
+function zapSalva(){const l=zapColhe();ZAP_ED=null;CFG={...CFG,zapEquipe:JSON.stringify(l)};salvarCfg();toast('WhatsApp da equipe salvo.');}
+function zapTel(t){let d=String(t||'').replace(/\D/g,'');if(d.length<=11)d='55'+d;return '+'+d;}
+$('zapAdd').onclick=()=>{ZAP_ED=zapColhe();ZAP_ED.push({nome:'',tel:'',key:'',canal:true,icms:true,falha:true});zapDesenha();const r=$('zapLista').lastElementChild;r&&r.querySelector('input').focus();};
+$('zapLista').addEventListener('change',e=>{if(e.target.matches('input')){ZAP_ED=zapColhe();zapSalva();}});
+$('zapLista').addEventListener('click',e=>{
+  const x=e.target.dataset.zx,t=e.target.dataset.zt;
+  if(x!=null){ZAP_ED=zapColhe();ZAP_ED.splice(+x,1);zapSalva();zapDesenha();}
+  if(t!=null){const p=zapColhe()[+t];if(!p.tel||!p.key){toast('Preencha o celular e a apikey.');return;}
+    const txt='✅ *Radar do Canal*: teste de aviso pelo WhatsApp para '+(p.nome||'a equipe')+'.';
+    fetch('https://api.callmebot.com/whatsapp.php?phone='+encodeURIComponent(zapTel(p.tel))+'&text='+encodeURIComponent(txt)+'&apikey='+encodeURIComponent(p.key),{mode:'no-cors'}).then(()=>toast('Teste enviado. Deve chegar no WhatsApp em até 1 minuto.')).catch(()=>toast('Não consegui enviar o teste.'));}
+});
+/* ===== ICMS SP e e-mail de Solicitação de Nota Fiscal ===== */
+function urlIcmsSP(x){return 'https://www4.fazenda.sp.gov.br/Duimp/login#radar-icms='+String(x.duimp).toUpperCase()+'|'+String(x.cnpj||'').replace(/\D/g,'');}
+const NF_CC='auxiliar@aduana.org; transporte@aduana.org; diego@aduana.org; nilson@aduana.org';
+function impChave(x){return String(x.imp||'').toUpperCase().replace(/\s+/g,' ').trim();}
+function impTitulo(x){const p=String(x.imp||'').replace(/\b(LTDA|S\/?A|EIRELI|ME|EPP)\b\.?/gi,'').trim().split(/\s+/).slice(0,2);return p.map(w=>w.charAt(0).toUpperCase()+w.slice(1).toLowerCase()).join(' ');}
+function cidadeRec(x){const r=recCurto(x.rec||'');const m=r.split(' – ');return m[1]||r;}
+function nfAssunto(x,ref,exp){return [ (x.proc||'')+(impTitulo(x)?'-'+impTitulo(x):''), ref?'S/Ref.: '+ref:'', exp, 'Solicitação de Nota Fiscal'+(cidadeRec(x)?' / '+cidadeRec(x):'') ].filter(Boolean).join(' - ');}
+function nfHTML(chave){
+  const h=new Date().getHours(),saud=h<12?'Bom dia':h<18?'Boa tarde':'Boa noite';
+  const F='font-family:"Courier New",Courier,monospace;font-size:10pt;color:#1f2f8f';
+  const l=(t,st)=>`<p style="margin:0;${F};${st||''}">${t}</p>`,br='<p style="margin:0;'+F+'">&nbsp;</p>';
+  const a=m=>`<a href="mailto:${m}" style="color:#1f2f8f">${m}</a>`;
+  return `<div>${l(saud+' a todos!')}${br}
+${l('<span style="background:#ffff00">Para responder esse email, favor excluir '+a('noreply@aduana.org')+'</span>')}${br}
+${l('DUIMP REGISTRADA - CHAVE DE ACESSO Nº <b>'+esc(chave||'______________')+'</b> PARA FINS FECHAMENTO DE CAMBIO')}${br}
+${l('Anexos arquivos para fins de emissão da DANFE.')}${l('Recebida a DANFE a equipe de transporte agendará entrega.')}${br}
+${l('APÓS PARAMETRIZADA SERÁ COMUNICADO O CANAL.')}${br}
+${l('<b><u>Equipe de transporte e entrega:</u></b>')}
+${l('Bruno Santana &nbsp;&nbsp;'+a('auxiliar@aduana.org')+' &nbsp;&nbsp;(13) 3213-8995')}
+${l('João Granato &nbsp;&nbsp;&nbsp;'+a('Transporte@aduana.org')+' &nbsp;(13) 3213-8996')}${br}
+${l('<b><u>Novos processos e orientações de importação:</u></b>')}
+${l('Giulia Victoria &nbsp;'+a('atendimento@aduana.org')+' (11) 3249-5404')}
+${l('&nbsp;'.repeat(17)+a('Abertura@aduana.org')+' &nbsp;&nbsp;&nbsp;(11) 3242-6113')}
+${l('Diego Farias &nbsp;&nbsp;&nbsp;&nbsp;'+a('Diego@aduana.org')+' &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;(11) 3111-9048')}
+${l('Nilson P Turqueti '+a('Nilson@aduana.org')+' &nbsp;&nbsp;&nbsp;&nbsp;(11) 3249-5408')}${br}
+${l('Observar na confecção da nota, deverá ser informado a quantidade de volumes e peso bruto de acordo com a DUIMP e o número da DUIMP para que não haja problemas na retirada da carga e também no seu recebimento.')}${br}
+<p style="margin:0;font-family:Calibri,Arial,sans-serif;font-size:11pt">Atenciosamente,</p><p style="margin:0">&nbsp;</p>
+<p style="margin:0;font-family:Arial,sans-serif;font-size:10pt;color:#4f7f2a"><b>Aduana Proj. Desp. Transp. Ltda</b></p>
+<p style="margin:0;font-family:Arial,sans-serif;font-size:9pt;color:#4f7f2a">Rua Libero Badaró, 377 - 10º andar – Cj. 1007<br>CEP: 01009-906 &nbsp;São Paulo / SP</p></div>`;}
+let NF_X=null,NF_ARQ=[],NF_ASS_MANUAL=false;
+function nfAbrir(x){NF_X=x;NF_ARQ=[];NF_ASS_MANUAL=false;
+  const c=(CFG.contatos||{})[impChave(x)]||{};
+  $('nfPara').value=c.para||'';$('nfCc').value=c.cc!=null?c.cc:(CFG.nfCc||NF_CC);$('nfCco').value=c.cco!=null?c.cco:(CFG.nfCco||'');
+  $('nfRef').value=x.ref||'';$('nfExp').value=x.exportador||c.exp||'';$('nfChave').value=x.chave||'';
+  $('nfAss').value=nfAssunto(x,$('nfRef').value.trim(),$('nfExp').value.trim());
+  $('nfSub').textContent=[x.duimp,x.proc,x.imp].filter(Boolean).join(' · ');
+  nfLista();$('nfOv').classList.add('on');setTimeout(()=>$(c.para?'nfChave':'nfPara').focus(),50);}
+function nfFechar(){$('nfOv').classList.remove('on');NF_X=null;NF_ARQ=[];}
+function nfLista(){const tot=NF_ARQ.reduce((a,f)=>a+f.size,0);
+  $('nfFiles').innerHTML=NF_ARQ.map((f,i)=>`<span>📄 ${esc(f.name)} <small>${(f.size/1024).toFixed(0)} KB</small><b data-nfrm="${i}" title="Tirar">✕</b></span>`).join('')+(tot>20*1048576?'<span style="background:#fde8e8;color:#b42318">Anexos acima de 20 MB: o servidor pode recusar.</span>':'');}
+function nfAdd(fl){[...fl].forEach(f=>{if(!NF_ARQ.some(g=>g.name===f.name&&g.size===f.size))NF_ARQ.push(f);});nfLista();}
+['nfRef','nfExp'].forEach(id=>$(id).addEventListener('input',()=>{if(!NF_ASS_MANUAL&&NF_X)$('nfAss').value=nfAssunto(NF_X,$('nfRef').value.trim(),$('nfExp').value.trim());}));
+$('nfAss').addEventListener('input',()=>NF_ASS_MANUAL=true);
+$('nfArq').addEventListener('change',e=>{nfAdd(e.target.files);e.target.value='';});
+const nd=$('nfDrop');['dragenter','dragover'].forEach(ev=>nd.addEventListener(ev,e=>{e.preventDefault();nd.classList.add('on');}));
+['dragleave','drop'].forEach(ev=>nd.addEventListener(ev,e=>{e.preventDefault();nd.classList.remove('on');if(ev==='drop')nfAdd(e.dataTransfer.files);}));
+$('nfFiles').addEventListener('click',e=>{const i=e.target.dataset.nfrm;if(i!=null){NF_ARQ.splice(+i,1);nfLista();}});
+$('nfX').onclick=nfFechar;$('nfCancel').onclick=nfFechar;
+$('nfOv').addEventListener('click',e=>{if(e.target.id==='nfOv')nfFechar();});
+function b64utf8(t){const b=new TextEncoder().encode(t);let s='';for(let i=0;i<b.length;i+=0x8000)s+=String.fromCharCode.apply(null,b.subarray(i,i+0x8000));return btoa(s);}
+const linhas76=b=>b.replace(/.{1,76}/g,'$&\r\n');
+const cab=t=>/^[\x20-\x7e]*$/.test(t)?t:'=?UTF-8?B?'+b64utf8(t)+'?=';
+const lerB64=f=>new Promise((ok,er)=>{const r=new FileReader();r.onload=()=>ok(String(r.result).split(',')[1]||'');r.onerror=er;r.readAsDataURL(f);});
+const endList=v=>v.split(/[;,]/).map(s=>s.trim()).filter(Boolean).join(', ');
+async function nfGerar(){
+  const x=NF_X;if(!x)return;const para=$('nfPara').value.trim();
+  if(!para){toast('Informe o e-mail do cliente em "Para".');$('nfPara').focus();return;}
+  if(!$('nfChave').value.trim()&&!confirmaSemChave){confirmaSemChave=true;toast('A chave de acesso está vazia. Clique de novo em "Abrir no Outlook" para gerar mesmo assim.');return;}
+  confirmaSemChave=false;
+  const bd='----=_Radar_'+Date.now().toString(36);
+  let m=['X-Unsent: 1','From: noreply@aduana.org','To: '+endList(para)];
+  if($('nfCc').value.trim())m.push('Cc: '+endList($('nfCc').value));
+  if($('nfCco').value.trim())m.push('Bcc: '+endList($('nfCco').value));
+  m.push('Subject: '+cab($('nfAss').value.trim()),'X-Priority: 1','Importance: High','MIME-Version: 1.0','Content-Type: multipart/mixed; boundary="'+bd+'"','',
+    '--'+bd,'Content-Type: text/html; charset="utf-8"','Content-Transfer-Encoding: base64','',linhas76(b64utf8('<html><head><meta charset="utf-8"></head><body>'+nfHTML($('nfChave').value.trim())+'</body></html>')));
+  try{for(const f of NF_ARQ){const b=await lerB64(f),nm=cab(f.name);
+    m.push('--'+bd,'Content-Type: '+(f.type||'application/octet-stream')+'; name="'+nm+'"','Content-Disposition: attachment; filename="'+nm+'"','Content-Transfer-Encoding: base64','',linhas76(b));}}
+  catch(e){toast('Não consegui ler um dos anexos.');return;}
+  m.push('--'+bd+'--','');
+  const blob=new Blob([m.join('\r\n')],{type:'message/rfc822'}),a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);a.download='NF-'+String(x.proc||x.duimp).replace(/[^\w]+/g,'')+'.eml';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},1500);
+  if(PODE){x.nfEm=Date.now();x.nfPor=USER?USER.email:'';if($('nfRef').value.trim())x.ref=$('nfRef').value.trim();if($('nfExp').value.trim())x.exportador=$('nfExp').value.trim();if($('nfChave').value.trim())x.chave=$('nfChave').value.trim();salvar();
+    if($('nfSalva').checked&&impChave(x)){CFG.contatos={...(CFG.contatos||{}),[impChave(x)]:{para,cc:$('nfCc').value.trim(),cco:$('nfCco').value.trim(),exp:$('nfExp').value.trim()}};salvarCfg();}}
+  nfFechar();render();toast('E-mail baixado: abra o arquivo (no canto do Chrome). O Outlook abre o rascunho com os anexos — confira, escolha De: noreply e clique em Enviar.');}
+let confirmaSemChave=false;
+$('nfOk').onclick=nfGerar;
+document.addEventListener('click',e=>{const b=e.target.closest('[data-nf]');if(b){const x=itens.find(i=>i.id==b.dataset.nf);if(x)nfAbrir(x);}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('nfOv').classList.contains('on'))nfFechar();});
+/* ===== pop-up "Precisa da sua atenção" ===== */
+const PKEY=KEY+'.pend';
+function pendLer(){try{return JSON.parse(sessionStorage.getItem(PKEY))||{ate:0,vistos:[]};}catch(e){return {ate:0,vistos:[]};}}
+function pendGrava(o){try{sessionStorage.setItem(PKEY,JSON.stringify(o));}catch(e){}}
+function pendencias(){const n=Date.now(),r=[];
+  itens.forEach(x=>{
+    if(icmsPend(x))r.push({k:'i:'+x.duimp,t:'i',x});
+    else if(!x.canal&&x.quando&&n-x.quando>=15*60000&&n-x.quando<3*24*3600000)r.push({k:'c:'+x.duimp,t:'c',x});
+    else if(!x.canal&&!x.quando)r.push({k:'s:'+x.duimp,t:'s',x});});
+  return r;}
+function pendItem(p){const x=p.x,nm=[x.proc,x.imp].filter(Boolean).map(esc).join(' · ');let m='',a='';
+  if(p.t==='c'){m='Previsto para '+fmt(new Date(x.quando)).slice(0,16)+' · ninguém anotou a cor';
+    a=Object.keys(CANAIS).map(c=>`<button class="cor" style="background:${CANAIS[c]}" data-pc="${x.id}|${c}">${c[0].toUpperCase()+c.slice(1)}</button>`).join('')+'<a class="btn sm" href="https://portalunico.siscomex.gov.br/" target="_blank" rel="noopener">Abrir no Portal</a>';}
+  else if(p.t==='i'){m='Desembaraçada'+(x.desembEm?' em '+fmt(new Date(x.desembEm)).slice(0,16):'')+' · importador '+esc(x.uf||'');
+    a=`<button class="sm primary" data-pi="${x.id}">Guia emitida</button>`;}
+  else{m='Sem horário previsto · evento revelador pendente';a='<a class="btn sm" href="https://portalunico.siscomex.gov.br/" target="_blank" rel="noopener">Abrir no Portal</a>';}
+  return `<div class="pendIt"><div class="t"><b>${esc(x.duimp)}</b>${nm?'<span class="muted">'+nm+'</span>':''}</div><div class="m">${m}</div><div class="a">${a}</div></div>`;}
+let PEND_SIG='';
+function pendRender(lista){const g={c:'Canal não anotado',i:'Gerar guia de ICMS',s:'Sem previsão – consultar no Portal'};
+  $('pendBd').innerHTML=['c','i','s'].map(t=>{const l=lista.filter(p=>p.t===t);return l.length?`<div class="pendGr ${t}">${g[t]} · ${l.length}</div>`+l.map(pendItem).join(''):'';}).join('');
+  $('pendSub').textContent=lista.length+(lista.length>1?' pendências':' pendência')+' para resolver';}
+function pendCheck(){
+  if(!USER||!PODE)return;const lista=pendencias(),aberto=$('pendOv').classList.contains('on'),sig=lista.map(p=>p.k).join(',');
+  if(aberto){if(!lista.length){$('pendOv').classList.remove('on');toast('Tudo resolvido. 👍');}else if(sig!==PEND_SIG)pendRender(lista);PEND_SIG=sig;return;}
+  if(!lista.length)return;const st=pendLer(),novos=lista.filter(p=>!st.vistos.includes(p.k));
+  if(Date.now()<st.ate&&!novos.length)return;
+  pendRender(lista);PEND_SIG=sig;$('pendOv').classList.add('on');if(novos.length)bip(2);}
+function pendSoneca(){pendGrava({ate:Date.now()+15*60000,vistos:pendencias().map(p=>p.k)});$('pendOv').classList.remove('on');}
+$('pendX').onclick=pendSoneca;$('pendSoneca').onclick=pendSoneca;
+$('pendVer').onclick=()=>{pendSoneca();document.querySelector('.tblwrap')?.scrollIntoView({behavior:'smooth'});};
+$('pendOv').addEventListener('click',e=>{if(e.target.id==='pendOv')pendSoneca();
+  const c=e.target.dataset.pc,i=e.target.dataset.pi;
+  if(c){const[id,cor]=c.split('|');const x=itens.find(t=>t.id==id);if(x){x.canal=cor;x.canalEm=Date.now();x.canalPor=USER?USER.email:'';salvar();render();toast('Canal '+cor+' anotado em '+x.duimp+'.');}pendCheck();}
+  if(i){const x=itens.find(t=>t.id==i);if(x){x.icmsOk=Date.now();x.icmsPor=USER?USER.email:'';salvar();render();toast('Guia de ICMS marcada como emitida.');}pendCheck();}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('pendOv').classList.contains('on'))pendSoneca();});
+setInterval(pendCheck,3000);
+setInterval(tvRender,1000);
+render(); tick(); setInterval(tick,1000);
+iniciarFirebase().catch(e=>{console.error(e);$('lsub').textContent='Não consegui carregar o Firebase: '+e.message;});
+</script>
+</body>
+</html>
