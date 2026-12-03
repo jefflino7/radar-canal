@@ -64,6 +64,7 @@ label{display:block;font-size:12.5px;color:var(--muted);margin:12px 0 5px;font-w
 .zapEv label{display:flex;gap:5px;align-items:center;margin:0}.zapEv input{width:auto}
 @media (max-width:760px){.zapRow{grid-template-columns:1fr 1fr}}
 .rpWrap{position:relative}
+tr.grp.g-conf td{color:#b42318}
 .rpill{display:inline-flex;align-items:center;gap:7px}
 .rpop{position:absolute;right:0;top:calc(100% + 8px);width:min(520px,92vw);background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:0 18px 40px rgba(20,24,60,.18);padding:14px 16px;z-index:50}
 .rpopHd{display:flex;flex-direction:column;gap:2px;font-size:13px}.rpopHd b{font-size:14px}
@@ -722,8 +723,8 @@ $('csv').onclick=()=>{const l=[['DUIMP','Processo','Ref. cliente','Importador','
   itens.forEach(x=>l.push([x.duimp,x.proc,x.ref,x.imp,x.analista,x.rec,x.quando?fmt(new Date(x.quando)):'',x.definitiva?'Sim':'Não',x.evento,x.canal]));
   baixar('radar-canal-duimp.csv','\ufeff'+l.map(r=>r.map(c=>'"'+String(c||'').replace(/"/g,'""')+'"').join(';')).join('\r\n'),'text/csv');};
 // arquivar: some da tabela de todos, mas continua no banco para os indicadores e relatórios (guias de ICMS pendentes ficam)
-$('limpar').onclick=()=>{const b=$('limpar');const alvo=itens.filter(x=>x.canal&&!x.arq&&!icmsPend(x));if(!alvo.length){toast('Nenhum canal anotado para arquivar.');return;}
-  if(b.dataset.c){const t=Date.now();alvo.forEach(x=>{x.arq=t;x.arqPor=USER?USER.email:'';});salvar();render();b.textContent='Arquivar canais anotados';delete b.dataset.c;toast(alvo.length+' DUIMP(s) arquivada(s). Continuam nos indicadores; veja em Filtro › Arquivadas.');}
+$('limpar').onclick=()=>{const b=$('limpar');const alvo=itens.filter(x=>x.canal&&!x.arq&&!icmsPend(x)&&!emConf(x));if(!alvo.length){toast('Nenhum canal anotado para arquivar.');return;}
+  if(b.dataset.c){const t=Date.now();alvo.forEach(x=>{x.arq=t;x.arqPor=USER?USER.email:'';});salvar();render();b.textContent='Arquivar canais anotados';delete b.dataset.c;const fica=itens.filter(x=>!x.arq&&emConf(x)).length;toast(alvo.length+' DUIMP(s) arquivada(s). Continuam nos indicadores; veja em Filtro › Arquivadas.'+(fica?' '+fica+' em conferência ficaram na lista até desembaraçar.':''));}
   else{b.dataset.c=1;b.textContent='Arquivar '+alvo.length+' para todos?';setTimeout(()=>{b.textContent='Arquivar canais anotados';delete b.dataset.c;},4000);}};
 $('busca').oninput=render;$('filtro').onchange=render;
 
@@ -734,7 +735,7 @@ function render(){
   const q=$('busca').value.trim().toLowerCase(); const agora=Date.now();
   const hoje=new Date();hoje.setHours(0,0,0,0);const amanha=hoje.getTime()+86400000;
   const fArq=$('filtro').value==='arq';
-  const lista=itens.filter(x=>fArq?!!x.arq:!x.arq).filter(x=>!q||[x.duimp,x.proc,x.imp,x.analista,x.ref,x.rec].join(' ').toLowerCase().includes(q))
+  const lista=itens.filter(x=>fArq?(!!x.arq&&!emConf(x)):(!x.arq||emConf(x))).filter(x=>!q||[x.duimp,x.proc,x.imp,x.analista,x.ref,x.rec].join(' ').toLowerCase().includes(q))
     
     .sort((a,b)=>(icmsPend(b)-icmsPend(a))||(!!a.canal-!!b.canal)||(!a.quando-!b.quando)||(a.canal?(b.canalEm||0)-(a.canalEm||0):(a.quando-b.quando)));
   $('sAg').textContent=itens.filter(x=>!x.canal).length;
@@ -802,7 +803,8 @@ function gruposHTML(vis,linha){
     {k:'hoje',t:'Aguardando hoje',l:vis.filter(x=>!x.canal&&x.quando&&x.quando<h1)},
     {k:'prox',t:'Próximos dias',l:vis.filter(x=>!x.canal&&x.quando>=h1)},
     {k:'sp',t:'Sem previsão',l:vis.filter(x=>!x.canal&&!x.quando)},
-    {k:'rev',t:'Revelados',l:vis.filter(x=>x.canal&&!icmsPend(x))}];
+    {k:'conf',t:'Aguardando desembaraço',l:vis.filter(x=>emConf(x)&&!icmsPend(x))},
+    {k:'rev',t:'Revelados',l:vis.filter(x=>x.canal&&!icmsPend(x)&&!emConf(x))}];
   const abertoRev=REV_ABERTO||$('filtro').value==='rv'||$('filtro').value==='arq'||!!$('busca').value.trim();
   return G.filter(g=>g.l.length).map(g=>{const fech=g.k==='rev'&&!abertoRev;
     return `<tr class="grp g-${g.k}" ${g.k==='rev'?'data-grp="rev"':''}><td colspan="9"><b>${g.t}</b> <span class="gc">${g.l.length}</span>${g.k==='rev'?`<span class="gt">${fech?'▸ mostrar':'▾ ocultar'}</span>`:''}</td></tr>`+(fech?'':g.l.map(linha).join(''));}).join('');
@@ -810,6 +812,8 @@ function gruposHTML(vis,linha){
 function ufsIcms(){return String(CFG.ufsIcms||'RS').toUpperCase().split(/[^A-Z]+/).filter(Boolean);}
 const ehIcms=x=>!!x.uf&&ufsIcms().includes(x.uf);
 const icmsPend=x=>ehIcms(x)&&x.desembEm&&!x.icmsOk;
+// canal fora do verde ainda sem desembaraço: fica em acompanhamento (não arquiva)
+const emConf=x=>!!x.canal&&x.canal!=='verde'&&!x.desembEm&&!/desembara/i.test(x.situacao||'');
 function blocoIcms(x){
   if(!ehIcms(x))return '';
   if(x.icmsOk)return `<span class="icmsok" title="${esc('Guia emitida por '+(x.icmsPor||''))}">✓ ICMS</span>`;
@@ -1200,7 +1204,7 @@ function zapLer(){try{return JSON.parse(CFG.zapEquipe||'[]');}catch(e){return []
 function zapDesenha(){
   const l=ZAP_ED||zapLer();
   if($('zapLista').querySelector('.zapRow')&&JSON.stringify(zapColhe())===JSON.stringify(l))return;   // já está na tela: não redesenha (não perde o que está sendo digitado)
-  const ev=[['novo','Nova DUIMP no Radar'],['canal','Canal revelado'],['icms','Gerar guia de ICMS'],['falha','Robô não conseguiu ler']];
+  const ev=[['novo','Nova DUIMP no Radar'],['canal','Canal revelado'],['desemb','Desembaraço (amarelo/vermelho)'],['icms','Gerar guia de ICMS'],['falha','Robô não conseguiu ler']];
   $('zapLista').innerHTML=l.length?l.map((p,i)=>`<div class="zapRow" data-zi="${i}"><input data-zf="nome" placeholder="Nome" value="${esc(p.nome||'')}"><input data-zf="tel" placeholder="Celular com DDD (ex.: 11 99999-9999)" value="${esc(p.tel||'')}"><input data-zf="key" placeholder="apikey do CallMeBot" value="${esc(p.key||'')}"><span style="display:flex;gap:4px"><button class="sm" type="button" data-zt="${i}">Testar</button><button class="sm ic" type="button" data-zx="${i}" title="Tirar">✕</button></span>
     <div class="zapEv">${ev.map(([k,t])=>`<label><input type="checkbox" data-ze="${k}" ${p[k]===false?'':'checked'}> ${t}</label>`).join('')}</div></div>`).join(''):'<div class="hint">Ninguém cadastrado ainda.</div>';
 }
@@ -1275,7 +1279,7 @@ function tgDesenha(lista){
   if(document.activeElement!==$('tgToken'))$('tgToken').value=CFG.tgToken||'';
   const l=lista||tgLer();
   if(!lista&&$('tgLista').querySelector('.zapRow')&&JSON.stringify(tgColhe())===JSON.stringify(l))return;
-  const ev=[['novo','Nova DUIMP no Radar'],['canal','Canal revelado'],['icms','Gerar guia de ICMS'],['falha','Robô não conseguiu ler']];
+  const ev=[['novo','Nova DUIMP no Radar'],['canal','Canal revelado'],['desemb','Desembaraço (amarelo/vermelho)'],['icms','Gerar guia de ICMS'],['falha','Robô não conseguiu ler']];
   $('tgLista').innerHTML=l.length?l.map((p,i)=>`<div class="zapRow" data-chat="${esc(p.chat)}" style="grid-template-columns:1.4fr 1fr auto"><input data-tf="nome" value="${esc(p.nome||'')}" placeholder="Nome"><span class="hint" style="margin:0">ID ${esc(p.chat)}</span><span style="display:flex;gap:4px"><button class="sm" type="button" data-tt="${i}">Testar</button><button class="sm ic" type="button" data-tx="${i}" title="Tirar">✕</button></span>
     <div class="zapEv">${ev.map(([k,t])=>`<label><input type="checkbox" data-te="${k}" ${p[k]===false?'':'checked'}> ${t}</label>`).join('')}</div></div>`).join(''):'<div class="hint">Ninguém cadastrado ainda.</div>';
 }
