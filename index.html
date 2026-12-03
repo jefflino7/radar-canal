@@ -607,7 +607,7 @@ function gravar(dados){
   if(i>=0){ const a=itens[i]; if(dados.quando!=null&&a.quando!==dados.quando){Object.keys(avisados).forEach(k=>{if(k.startsWith(a.id+':'))delete avisados[k];});}
     // mantém tudo o que já existia (UF, CNPJ, chave, ICMS, e-mails…) e só troca o que veio preenchido
     const m={...a}; Object.keys(dados).forEach(k=>{if(dados[k]!=null&&dados[k]!=='')m[k]=dados[k];}); if(typeof dados.definitiva==='boolean')m.definitiva=dados.definitiva; m.id=a.id; itens[i]=m; }
-  else itens.push(novo);
+  else { itens.push(novo); if(PODE)avisarEquipe('novo',textoNovo(novo)); }
   salvar(); render(); return i>=0;
 }
 // Ctrl+V em qualquer lugar com a linha do botão do Portal
@@ -1097,14 +1097,14 @@ function zapLer(){try{return JSON.parse(CFG.zapEquipe||'[]');}catch(e){return []
 function zapDesenha(){
   const l=ZAP_ED||zapLer();
   if($('zapLista').querySelector('.zapRow')&&JSON.stringify(zapColhe())===JSON.stringify(l))return;   // já está na tela: não redesenha (não perde o que está sendo digitado)
-  const ev=[['canal','Canal revelado'],['icms','Gerar guia de ICMS'],['falha','Robô não conseguiu ler']];
+  const ev=[['novo','Nova DUIMP no Radar'],['canal','Canal revelado'],['icms','Gerar guia de ICMS'],['falha','Robô não conseguiu ler']];
   $('zapLista').innerHTML=l.length?l.map((p,i)=>`<div class="zapRow" data-zi="${i}"><input data-zf="nome" placeholder="Nome" value="${esc(p.nome||'')}"><input data-zf="tel" placeholder="Celular com DDD (ex.: 11 99999-9999)" value="${esc(p.tel||'')}"><input data-zf="key" placeholder="apikey do CallMeBot" value="${esc(p.key||'')}"><span style="display:flex;gap:4px"><button class="sm" type="button" data-zt="${i}">Testar</button><button class="sm ic" type="button" data-zx="${i}" title="Tirar">✕</button></span>
     <div class="zapEv">${ev.map(([k,t])=>`<label><input type="checkbox" data-ze="${k}" ${p[k]===false?'':'checked'}> ${t}</label>`).join('')}</div></div>`).join(''):'<div class="hint">Ninguém cadastrado ainda.</div>';
 }
 function zapColhe(){return [...document.querySelectorAll('#zapLista .zapRow')].map(r=>{const o={};r.querySelectorAll('[data-zf]').forEach(i=>o[i.dataset.zf]=i.value.trim());r.querySelectorAll('[data-ze]').forEach(c=>o[c.dataset.ze]=c.checked);return o;});}
 function zapSalva(){const l=zapColhe();ZAP_ED=null;CFG={...CFG,zapEquipe:JSON.stringify(l)};salvarCfg();toast('WhatsApp da equipe salvo.');}
 function zapTel(t){let d=String(t||'').replace(/\D/g,'');if(d.length<=11)d='55'+d;return '+'+d;}
-$('zapAdd').onclick=()=>{ZAP_ED=zapColhe();ZAP_ED.push({nome:'',tel:'',key:'',canal:true,icms:true,falha:true});zapDesenha();const r=$('zapLista').lastElementChild;r&&r.querySelector('input').focus();};
+$('zapAdd').onclick=()=>{ZAP_ED=zapColhe();ZAP_ED.push({nome:'',tel:'',key:'',novo:true,canal:true,icms:true,falha:true});zapDesenha();const r=$('zapLista').lastElementChild;r&&r.querySelector('input').focus();};
 $('zapLista').addEventListener('change',e=>{if(e.target.matches('input')){ZAP_ED=zapColhe();zapSalva();}});
 $('zapLista').addEventListener('click',e=>{
   const x=e.target.dataset.zx,t=e.target.dataset.zt;
@@ -1114,6 +1114,20 @@ $('zapLista').addEventListener('click',e=>{
     fetch('https://api.callmebot.com/whatsapp.php?phone='+encodeURIComponent(zapTel(p.tel))+'&text='+encodeURIComponent(txt)+'&apikey='+encodeURIComponent(p.key),{mode:'no-cors'}).then(()=>toast('Teste enviado. Deve chegar no WhatsApp em até 1 minuto.')).catch(()=>toast('Não consegui enviar o teste.'));}
 });
 
+
+/* ===== avisos para a equipe (WhatsApp/CallMeBot e Telegram) enviados pelo site ===== */
+function textoNovo(x){const q=x.quando?new Date(x.quando):null,p=n=>String(n).padStart(2,'0');
+  return '🆕 *Nova DUIMP no Radar*\n'+[x.proc,x.imp].filter(Boolean).join(' · ')+'\nDUIMP '+x.duimp+'\n'+(q?'Canal previsto: '+p(q.getDate())+'/'+p(q.getMonth()+1)+' '+p(q.getHours())+':'+p(q.getMinutes())+(x.definitiva?' (definitiva)':' (estimativa)'):'Sem previsão de canal ainda')+(USER?'\nAdicionada por '+USER.email.split('@')[0]:'');}
+async function avisarEquipe(evento,texto){
+  try{
+    let zap=[];try{zap=JSON.parse(CFG.zapEquipe||'[]');}catch(e){}
+    for(const p of zap){if(!p.tel||!p.key||p[evento]===false)continue;
+      fetch('https://api.callmebot.com/whatsapp.php?phone='+encodeURIComponent(zapTel(p.tel))+'&text='+encodeURIComponent(texto)+'&apikey='+encodeURIComponent(p.key),{mode:'no-cors'}).catch(()=>{});}
+    let tg=[];try{tg=JSON.parse(CFG.tgEquipe||'[]');}catch(e){}
+    if(CFG.tgToken){const html=texto.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\*([^*\n]+)\*/g,'<b>$1</b>');
+      for(const p of tg){if(!p.chat||p[evento]===false)continue;TG(CFG.tgToken,'sendMessage',{chat_id:p.chat,text:html,parse_mode:'HTML'}).catch(()=>{});}}
+  }catch(e){}
+}
 /* ===== Telegram da equipe ===== */
 const TG=(t,metodo,par)=>fetch('https://api.telegram.org/bot'+t+'/'+metodo+(par?'?'+new URLSearchParams(par):'')).then(r=>r.json());
 function tgLer(){try{return JSON.parse(CFG.tgEquipe||'[]');}catch(e){return [];}}
@@ -1122,7 +1136,7 @@ function tgDesenha(lista){
   if(document.activeElement!==$('tgToken'))$('tgToken').value=CFG.tgToken||'';
   const l=lista||tgLer();
   if(!lista&&$('tgLista').querySelector('.zapRow')&&JSON.stringify(tgColhe())===JSON.stringify(l))return;
-  const ev=[['canal','Canal revelado'],['icms','Gerar guia de ICMS'],['falha','Robô não conseguiu ler']];
+  const ev=[['novo','Nova DUIMP no Radar'],['canal','Canal revelado'],['icms','Gerar guia de ICMS'],['falha','Robô não conseguiu ler']];
   $('tgLista').innerHTML=l.length?l.map((p,i)=>`<div class="zapRow" data-chat="${esc(p.chat)}" style="grid-template-columns:1.4fr 1fr auto"><input data-tf="nome" value="${esc(p.nome||'')}" placeholder="Nome"><span class="hint" style="margin:0">ID ${esc(p.chat)}</span><span style="display:flex;gap:4px"><button class="sm" type="button" data-tt="${i}">Testar</button><button class="sm ic" type="button" data-tx="${i}" title="Tirar">✕</button></span>
     <div class="zapEv">${ev.map(([k,t])=>`<label><input type="checkbox" data-te="${k}" ${p[k]===false?'':'checked'}> ${t}</label>`).join('')}</div></div>`).join(''):'<div class="hint">Ninguém cadastrado ainda.</div>';
 }
@@ -1135,7 +1149,7 @@ $('tgBuscar').onclick=async()=>{
   try{const r=await TG(t,'getUpdates');if(!r.ok){toast('Token inválido.');return;}
     const l=tgColhe();let novos=0;
     r.result.forEach(u=>{const m=u.message||u.my_chat_member||{};const c=m.chat;if(!c||c.type!=='private')return;
-      if(!l.some(p=>String(p.chat)===String(c.id))){l.push({chat:String(c.id),nome:[c.first_name,c.last_name].filter(Boolean).join(' ')||c.username||'',canal:true,icms:true,falha:true});novos++;}});
+      if(!l.some(p=>String(p.chat)===String(c.id))){l.push({chat:String(c.id),nome:[c.first_name,c.last_name].filter(Boolean).join(' ')||c.username||'',novo:true,canal:true,icms:true,falha:true});novos++;}});
     tgSalvaLista(l);toast(novos?novos+' pessoa(s) adicionada(s).':'Ninguém novo. Peça para a pessoa abrir o robô e tocar em Iniciar (ou mandar um "oi") e busque de novo.');
   }catch(e){toast('Não consegui falar com o Telegram.');}};
 $('tgLista').addEventListener('change',e=>{if(e.target.matches('input'))tgSalvaLista(tgColhe());});
