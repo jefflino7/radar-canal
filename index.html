@@ -207,6 +207,13 @@ details.mails[open] summary::after{content:"▴"}
  .tbl td.st{display:none}.cut{max-width:60vw}.acts{flex-wrap:wrap;justify-content:flex-end}}
 .indic{margin-top:16px}
 .indic h2{margin-bottom:14px}
+.ihead{display:flex;align-items:center;gap:12px;flex-wrap:wrap;justify-content:space-between;margin-bottom:12px}.ihead h2{margin:0}
+.ictl{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:13px}.ictl select,.ictl input{width:auto;padding:6px 10px;font-size:13px}.ictl #iCli{max-width:260px}
+.ialerta{background:#fff8e6;border:1px solid #f3dd94;color:#6b4e00;border-radius:12px;padding:10px 14px;font-size:13px;line-height:1.5;margin-bottom:14px}
+.tmed{display:grid;grid-template-columns:1fr auto;gap:0 10px;align-items:baseline;margin-bottom:10px}.tmed span{font-size:13px;color:var(--muted)}.tmed b{font:600 24px/1.1 "Inter Tight",sans-serif}.tmed small{grid-column:1/-1;font-size:11.5px;color:var(--muted)}
+.evo{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;height:150px;align-items:end}
+.evoc{display:flex;flex-direction:column;align-items:center;height:100%;gap:3px}.evob{flex:1;width:70%;background:#eef1fb;border-radius:6px;display:flex;align-items:flex-end;overflow:hidden}.evob i{display:block;width:100%;background:var(--verde);border-radius:6px 6px 0 0}
+.evov{font-size:11.5px;font-weight:600;min-height:15px}.evor{font-size:11.5px;color:var(--muted);text-transform:capitalize}.evon{font-size:10.5px;color:var(--muted);min-height:13px}
 .igrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:22px}
 .ibox h3{margin:0 0 10px;font:600 13px Inter,sans-serif;color:var(--muted)}
 .big2{font:600 34px/1 "Inter Tight",sans-serif}
@@ -355,6 +362,12 @@ footer{text-align:center;font-size:12px;color:#8a90ab;padding:4px 0 24px}
   </div></div>
   <div class="pendFt"><span>Abre no Outlook do computador, já com De: noreply, texto e anexos. Confira e clique em Enviar.</span><button id="nfCancel">Cancelar</button><button class="primary" id="nfOk">Abrir no Outlook</button></div>
 </div></div>
+<div class="pendOv" id="relOv" role="dialog" aria-modal="true" aria-labelledby="relTit"><div class="pendBox nfBox">
+  <div class="pendHd"><div><b id="relTit">Relatório do cliente</b><small>Resumo do mês pronto para mandar</small></div><button class="x" id="relX" title="Fechar">✕</button></div>
+  <div class="pendBd"><div class="nfGrid"><div><label for="relCli">Cliente</label><select id="relCli"></select></div><div><label for="relMes">Mês</label><select id="relMes"></select></div>
+    <div class="full"><label for="relTxt">Resumo (pode editar antes de mandar)</label><textarea id="relTxt" rows="12" style="width:100%;font:13px/1.5 Inter,sans-serif"></textarea></div></div></div>
+  <div class="pendFt"><span>O e-mail abre no Outlook do computador (De: noreply).</span><button id="relCopiar">Copiar</button><button class="primary" id="relMail">Abrir no Outlook</button></div>
+</div></div>
 <div class="pendOv" id="pendOv" role="dialog" aria-modal="true" aria-labelledby="pendTit"><div class="pendBox">
   <div class="pendHd"><div><b id="pendTit">Precisa da sua atenção</b><small id="pendSub"></small></div><button class="x" id="pendX" title="Lembrar em 15 min">✕</button></div>
   <div class="pendBd" id="pendBd"></div>
@@ -468,12 +481,12 @@ footer{text-align:center;font-size:12px;color:#8a90ab;padding:4px 0 24px}
     <div>
       <div class="bar">
         <input id="busca" placeholder="Buscar DUIMP, processo ou importador">
-        <select id="filtro" aria-label="Filtro" style="width:auto"><option value="">Todas</option><option value="ag">Aguardando canal</option><option value="ae">Só aéreo (AI)</option><option value="ma">Só marítimo (MI)</option><option value="rv">Canal anotado</option><option value="hoje">Revelam hoje</option><option value="sp">Sem previsão</option><option value="icms">Gerar ICMS (pendente)</option></select>
+        <select id="filtro" aria-label="Filtro" style="width:auto"><option value="">Todas</option><option value="ag">Aguardando canal</option><option value="ae">Só aéreo (AI)</option><option value="ma">Só marítimo (MI)</option><option value="rv">Canal anotado</option><option value="hoje">Revelam hoje</option><option value="sp">Sem previsão</option><option value="icms">Gerar ICMS (pendente)</option><option value="arq">Arquivadas</option></select>
         <span class="sp"></span>
         
         <button class="sm" id="impXls" title="Arquivo Acompanhamento_*.xlsx exportado do Sigraweb">Importar Excel do Sigraweb</button><input type="file" id="fXls" accept=".xlsx,.xls,.csv" style="display:none">
         <button class="sm" id="csv">Exportar Excel</button>
-        <button class="sm" id="limpar" title="Remove para todos da equipe">Remover canais anotados</button>
+        <button class="sm" id="limpar" title="Tira da tabela para todos, mas mantém nos indicadores e relatórios">Arquivar canais anotados</button>
       </div>
       <div id="lista"></div>
       <section class="card indic" id="indic"></section>
@@ -708,9 +721,10 @@ function ics(lista){if(!lista.length){toast('Nada aguardando canal.');return;}
 $('csv').onclick=()=>{const l=[['DUIMP','Processo','Ref. cliente','Importador','Analista','Recinto','Previsão revelação','Definitiva','Situação do evento','Canal']];
   itens.forEach(x=>l.push([x.duimp,x.proc,x.ref,x.imp,x.analista,x.rec,x.quando?fmt(new Date(x.quando)):'',x.definitiva?'Sim':'Não',x.evento,x.canal]));
   baixar('radar-canal-duimp.csv','\ufeff'+l.map(r=>r.map(c=>'"'+String(c||'').replace(/"/g,'""')+'"').join(';')).join('\r\n'),'text/csv');};
-$('limpar').onclick=()=>{const b=$('limpar');const n=itens.filter(x=>x.canal).length;if(!n){toast('Nenhum canal anotado.');return;}
-  if(b.dataset.c){itens=itens.filter(x=>!x.canal);salvar();render();b.textContent='Remover canais anotados';delete b.dataset.c;}
-  else{b.dataset.c=1;b.textContent='Remover '+n+' para todos?';setTimeout(()=>{b.textContent='Remover canais anotados';delete b.dataset.c;},4000);}};
+// arquivar: some da tabela de todos, mas continua no banco para os indicadores e relatórios (guias de ICMS pendentes ficam)
+$('limpar').onclick=()=>{const b=$('limpar');const alvo=itens.filter(x=>x.canal&&!x.arq&&!icmsPend(x));if(!alvo.length){toast('Nenhum canal anotado para arquivar.');return;}
+  if(b.dataset.c){const t=Date.now();alvo.forEach(x=>{x.arq=t;x.arqPor=USER?USER.email:'';});salvar();render();b.textContent='Arquivar canais anotados';delete b.dataset.c;toast(alvo.length+' DUIMP(s) arquivada(s). Continuam nos indicadores; veja em Filtro › Arquivadas.');}
+  else{b.dataset.c=1;b.textContent='Arquivar '+alvo.length+' para todos?';setTimeout(()=>{b.textContent='Arquivar canais anotados';delete b.dataset.c;},4000);}};
 $('busca').oninput=render;$('filtro').onchange=render;
 
 // ---- lista ----
@@ -719,17 +733,18 @@ function rest(ms){const neg=ms<0;ms=Math.abs(ms);const s=Math.floor(ms/1000),d=M
 function render(){
   const q=$('busca').value.trim().toLowerCase(); const agora=Date.now();
   const hoje=new Date();hoje.setHours(0,0,0,0);const amanha=hoje.getTime()+86400000;
-  const lista=itens.filter(x=>!q||[x.duimp,x.proc,x.imp,x.analista,x.ref,x.rec].join(' ').toLowerCase().includes(q))
+  const fArq=$('filtro').value==='arq';
+  const lista=itens.filter(x=>fArq?!!x.arq:!x.arq).filter(x=>!q||[x.duimp,x.proc,x.imp,x.analista,x.ref,x.rec].join(' ').toLowerCase().includes(q))
     
     .sort((a,b)=>(icmsPend(b)-icmsPend(a))||(!!a.canal-!!b.canal)||(!a.quando-!b.quando)||(a.canal?(b.canalEm||0)-(a.canalEm||0):(a.quando-b.quando)));
   $('sAg').textContent=itens.filter(x=>!x.canal).length;
   $('sHj').textContent=itens.filter(x=>!x.canal&&x.quando>=hoje.getTime()&&x.quando<amanha).length;
-  $('sRv').textContent=itens.filter(x=>x.canal).length;
+  $('sRv').textContent=itens.filter(x=>x.canal&&!x.arq).length;
   document.querySelectorAll('[data-kf]').forEach(b=>b.classList.toggle('on',$('filtro').value===b.dataset.kf));
   proximas();
   hero(); try{indicadores();}catch(e){}
   const f=$('filtro').value;
-  const vis=lista.filter(x=>!f||(f==='ae'&&modal(x)==='aereo')||(f==='ma'&&modal(x)==='mar')||(f==='ag'&&!x.canal)||(f==='rv'&&x.canal)||(f==='icms'&&icmsPend(x))||(f==='hoje'&&!x.canal&&x.quando>=hoje.getTime()&&x.quando<amanha)||(f==='sp'&&!x.canal&&!x.quando));
+  const vis=lista.filter(x=>!f||f==='arq'||(f==='ae'&&modal(x)==='aereo')||(f==='ma'&&modal(x)==='mar')||(f==='ag'&&!x.canal)||(f==='rv'&&x.canal)||(f==='icms'&&icmsPend(x))||(f==='hoje'&&!x.canal&&x.quando>=hoje.getTime()&&x.quando<amanha)||(f==='sp'&&!x.canal&&!x.quando));
   if(!vis.length){$('lista').innerHTML='<div class="empty"><b>'+(itens.length?'Nada neste filtro':'Nenhuma DUIMP no radar')+'</b>'+(itens.length?'Mude o filtro ou a busca.':'Clique no botão "Enviar ao Radar" no Portal Único e aperte Ctrl+V aqui, ou cole o texto no formulário.')+'</div>';return;}
   const L=(l,v,c)=>`<td data-l="${l}"${c?` class="${c}"`:''}>${v}</td>`;
   $('lista').innerHTML=`<div class="tblwrap"><table class="tbl"><thead><tr>
@@ -788,7 +803,7 @@ function gruposHTML(vis,linha){
     {k:'prox',t:'Próximos dias',l:vis.filter(x=>!x.canal&&x.quando>=h1)},
     {k:'sp',t:'Sem previsão',l:vis.filter(x=>!x.canal&&!x.quando)},
     {k:'rev',t:'Revelados',l:vis.filter(x=>x.canal&&!icmsPend(x))}];
-  const abertoRev=REV_ABERTO||$('filtro').value==='rv'||!!$('busca').value.trim();
+  const abertoRev=REV_ABERTO||$('filtro').value==='rv'||$('filtro').value==='arq'||!!$('busca').value.trim();
   return G.filter(g=>g.l.length).map(g=>{const fech=g.k==='rev'&&!abertoRev;
     return `<tr class="grp g-${g.k}" ${g.k==='rev'?'data-grp="rev"':''}><td colspan="9"><b>${g.t}</b> <span class="gc">${g.l.length}</span>${g.k==='rev'?`<span class="gt">${fech?'▸ mostrar':'▾ ocultar'}</span>`:''}</td></tr>`+(fech?'':g.l.map(linha).join(''));}).join('');
 }
@@ -1061,28 +1076,97 @@ $('fXls').onchange=async e=>{
   }catch(err){toast('Não consegui ler o arquivo: '+err.message);}
 };
 // ---- indicadores ----
+/* ===== indicadores por período, evolução mensal, relatório do cliente e alertas de padrão ===== */
+const IKEY=KEY+'.ind';let IND_SIG='';
+function indEstado(){try{return {per:'mes',cli:'',de:'',ate:'',...JSON.parse(localStorage.getItem(IKEY)||'{}')};}catch(e){return {per:'mes',cli:'',de:'',ate:''};}}
+function indGrava(o){try{localStorage.setItem(IKEY,JSON.stringify(o));}catch(e){}}
+const MESES=['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
+const cliKey=x=>String(x.imp||'—').replace(/[.\s]+$/,'').replace(/\s+/g,' ').trim().toUpperCase()||'—';
+const dataRef=x=>x.quando||x.canalEm||x.criado||0;
+const fmtH=h=>h==null?'—':h<1?Math.round(h*60)+' min':h<48?h.toFixed(1).replace('.',',')+' h':(h/24).toFixed(1).replace('.',',')+' dias';
+const media=l=>l.length?l.reduce((a,b)=>a+b,0)/l.length:null;
+function tRegCanal(l){return l.map(x=>{const ini=x.registro||x.criado;return x.quando&&ini&&x.quando>ini?(x.quando-ini)/3600000:null;}).filter(v=>v!=null);}
+function tCanalDesemb(l){return l.map(x=>x.desembEm&&x.quando&&x.desembEm>=x.quando-60000?Math.max(0,(x.desembEm-x.quando)/3600000):null).filter(v=>v!=null);}
+function faixa(per,de,ate){const n=new Date();
+  if(per==='mes')return [new Date(n.getFullYear(),n.getMonth(),1).getTime(),Infinity];
+  if(per==='ant')return [new Date(n.getFullYear(),n.getMonth()-1,1).getTime(),new Date(n.getFullYear(),n.getMonth(),1).getTime()];
+  if(per==='90')return [Date.now()-90*86400000,Infinity];
+  if(per==='custom')return [de?new Date(de+'T00:00').getTime():0,ate?new Date(ate+'T23:59:59').getTime():Infinity];
+  return [0,Infinity];}
+function alertasPadrao(base){
+  const g={};base.forEach(x=>(g[cliKey(x)]=g[cliKey(x)]||[]).push(x));const out=[];
+  Object.entries(g).forEach(([k,l])=>{l.sort((a,b)=>dataRef(a)-dataRef(b));if(l.length<5)return;
+    const ult=l.slice(-2),hist=l.slice(0,-2),pv=hist.filter(x=>x.canal==='verde').length/hist.length;
+    if(pv>=0.8&&ult.every(x=>x.canal!=='verde'))out.push({k,pv,ult});});
+  return out;}
 function indicadores(){
-  const feitos=itens.filter(x=>x.canal); const box=$('indic');
-  if(!feitos.length){box.innerHTML='<h2>Indicadores</h2><div class="ivazio">Os indicadores aparecem conforme você anota os canais (ou importa o Excel do Sigraweb com a coluna Canal RFB).</div>';return;}
-  const ord=['verde','amarelo','vermelho','cinza'], cnt=c=>feitos.filter(x=>x.canal===c).length, tot=feitos.length;
+  const box=$('indic'),base=itens.filter(x=>x.canal);
+  if(!base.length){box.innerHTML='<h2>Indicadores</h2><div class="ivazio">Os indicadores aparecem conforme você anota os canais (ou importa o Excel do Sigraweb com a coluna Canal RFB).</div>';return;}
+  const st=indEstado(),[ini,fim]=faixa(st.per,st.de,st.ate);
+  const sig=JSON.stringify(st)+'|'+new Date().getMonth()+'|'+base.map(x=>x.duimp+x.canal+(x.quando||'')+(x.desembEm||'')+(x.imp||'')+(x.rec||'')).join(',');
+  if(sig===IND_SIG&&box.firstChild)return; IND_SIG=sig;
+  const clientes=[...new Set(base.map(cliKey))].sort();
+  const doCli=base.filter(x=>!st.cli||cliKey(x)===st.cli);
+  const feitos=doCli.filter(x=>{const t=dataRef(x);return t>=ini&&t<fim;});
+  const ord=['verde','amarelo','vermelho','cinza'],cnt=c=>feitos.filter(x=>x.canal===c).length,tot=feitos.length;
   const barra=lista=>{const t=lista.length||1;return '<div class="stack">'+ord.map(c=>{const n=lista.filter(x=>x.canal===c).length;return n?`<i style="width:${n/t*100}%;background:${CANAIS[c]}" title="${c}: ${n}"></i>`:'';}).join('')+'</div>';};
-  const grupo=(campo,max)=>{const m={};feitos.forEach(x=>{const k=campo==='rec'?recCurto(x.rec):(String(x[campo]||'—').replace(/[.\s]+$/,'').replace(/\s+/g,' ').trim().toUpperCase()||'—');(m[k]=m[k]||[]).push(x);});
-    return Object.entries(m).sort((a,b)=>b[1].length-a[1].length).slice(0,max).map(([k,l])=>{const nv=l.filter(x=>x.canal!=='verde').length;
-      return `<div class="irow"><span class="nm" title="${esc(k)}">${esc(k)}</span>${barra(l)}<span class="n" title="${nv} fora do verde">${l.length}</span></div>`;}).join('');};
-  const tempos=feitos.map(x=>{const ini=x.registro||x.criado;return x.quando&&ini&&x.quando>ini?(x.quando-ini)/3600000:null;}).filter(v=>v!=null);
-  const media=tempos.length?tempos.reduce((a,b)=>a+b,0)/tempos.length:null;
-  const fmtH=h=>h==null?'—':h<1?Math.round(h*60)+' min':h<48?h.toFixed(1).replace('.',',')+' h':(h/24).toFixed(1).replace('.',',')+' dias';
+  const grupo=(campo,max)=>{const m={};feitos.forEach(x=>{const k=campo==='rec'?recCurto(x.rec):campo==='imp'?cliKey(x):(String(x[campo]||'—').trim()||'—');(m[k]=m[k]||[]).push(x);});
+    return Object.entries(m).sort((a,b)=>b[1].length-a[1].length).slice(0,max).map(([k,l])=>`<div class="irow"><span class="nm" title="${esc(k)}">${esc(k)}</span>${barra(l)}<span class="n">${l.length}</span></div>`).join('')||'<div class="muted" style="font-size:12.5px">—</div>';};
+  const t1=tRegCanal(feitos),t2=tCanalDesemb(feitos);
   const ae=feitos.filter(x=>modal(x)==='aereo'),ma=feitos.filter(x=>modal(x)==='mar');
-  box.innerHTML=`<h2>Indicadores <span class="muted" style="font:400 13px Inter">· ${tot} canal(is) anotado(s)</span></h2><div class="igrid">
+  // evolução: últimos 6 meses (respeita o filtro de cliente)
+  const n=new Date(),meses=[];for(let k=5;k>=0;k--){const a=new Date(n.getFullYear(),n.getMonth()-k,1),b=new Date(n.getFullYear(),n.getMonth()-k+1,1);const l=doCli.filter(x=>{const t=dataRef(x);return t>=a&&t<b;});meses.push({rot:MESES[a.getMonth()].slice(0,3),n:l.length,pv:l.length?l.filter(x=>x.canal==='verde').length/l.length:null});}
+  const graf='<div class="evo">'+meses.map(m=>`<div class="evoc" title="${m.rot}: ${m.n} DUIMP(s)${m.pv!=null?' · '+Math.round(m.pv*100)+'% verde':''}"><span class="evov">${m.pv!=null?Math.round(m.pv*100)+'%':''}</span><div class="evob"><i style="height:${m.pv!=null?Math.max(4,m.pv*100):0}%"></i></div><span class="evor">${m.rot}</span><span class="evon">${m.n||''}</span></div>`).join('')+'</div>';
+  const al=alertasPadrao(base);
+  const perTxt={mes:'Este mês',ant:'Mês passado','90':'Últimos 90 dias',tudo:'Tudo',custom:'Personalizado'};
+  box.innerHTML=`<div class="ihead"><h2>Indicadores <span class="muted" style="font:400 13px Inter">· ${tot} DUIMP(s) com canal no período</span></h2>
+      <div class="ictl"><select id="iPer">${Object.entries(perTxt).map(([v,t])=>`<option value="${v}" ${st.per===v?'selected':''}>${t}</option>`).join('')}</select>
+      <span id="iCustom" ${st.per==='custom'?'':'hidden'}><input type="date" id="iDe" value="${esc(st.de)}"> a <input type="date" id="iAte" value="${esc(st.ate)}"></span>
+      <select id="iCli"><option value="">Todos os clientes</option>${clientes.map(c=>`<option ${st.cli===c?'selected':''}>${esc(c)}</option>`).join('')}</select>
+      <button class="sm" id="iRel" type="button">Relatório do cliente</button></div></div>
+    ${al.length?`<div class="ialerta">${al.map(a=>`⚠️ <b>${esc(a.k)}</b>: as 2 últimas DUIMPs saíram fora do verde (${a.ult.map(x=>x.canal+(x.proc?' – '+esc(x.proc):'')).join(', ')}), com histórico de ${Math.round(a.pv*100)}% verde. Vale revisar classificação e descrição.`).join('<br>')}</div>`:''}
+    ${tot?`<div class="igrid">
     <div class="ibox"><h3>Canais</h3><div class="big2">${Math.round(cnt('verde')/tot*100)}% <span style="font-size:15px;color:var(--verde)">verde</span></div>${barra(feitos)}
       <div class="leg2">${ord.map(c=>`<span><i style="background:${CANAIS[c]}"></i>${c} <b>${cnt(c)}</b></span>`).join('')}</div>
       <div class="leg2" style="margin-top:10px"><span>Aéreo: <b>${ae.length?Math.round(ae.filter(x=>x.canal==='verde').length/ae.length*100)+'% verde':'—'}</b></span><span>Marítimo: <b>${ma.length?Math.round(ma.filter(x=>x.canal==='verde').length/ma.length*100)+'% verde':'—'}</b></span></div></div>
-    <div class="ibox"><h3>Por cliente</h3>${grupo('imp',6)}</div>
-    <div class="ibox"><h3>Por recinto</h3>${grupo('rec',6)}</div>
-    <div class="ibox"><h3>Tempo médio até o canal</h3><div class="big2">${fmtH(media)}</div><div class="leg2" style="margin-top:8px">Do registro da DUIMP até a revelação${tempos.length?' · base: '+tempos.length+' DUIMP(s)':''}. Com o Excel do Sigraweb, usa a data de registro; sem ele, a hora em que entrou no Radar.</div>
-      ${itens.some(x=>x.analista&&x.canal)?'<h3 style="margin-top:16px">Por analista</h3>'+grupo('analista',4):''}</div>
-  </div>`;
+    <div class="ibox"><h3>${st.cli?'Por recinto':'Por cliente'}</h3>${st.cli?grupo('rec',6):grupo('imp',6)}</div>
+    <div class="ibox"><h3>Tempos médios</h3>
+      <div class="tmed"><span>Registro → canal</span><b>${fmtH(media(t1))}</b><small>${t1.length} DUIMP(s)</small></div>
+      <div class="tmed"><span>Canal → desembaraço</span><b>${fmtH(media(t2))}</b><small>${t2.length?t2.length+' DUIMP(s)':'sem dados ainda'}</small></div>
+      <div class="leg2" style="margin-top:6px">O desembaraço passou a ser registrado pelo robô a partir de 02/12/2026.</div></div>
+    <div class="ibox"><h3>% verde mês a mês${st.cli?' · '+esc(st.cli.split(' ')[0]):''}</h3>${graf}</div>
+  </div>`:'<div class="ivazio">Nenhuma DUIMP com canal neste período'+(st.cli?' para este cliente':'')+'.</div>'}`;
+  const muda=()=>{const o={per:$('iPer').value,cli:$('iCli').value,de:$('iDe').value,ate:$('iAte').value};indGrava(o);IND_SIG='';indicadores();};
+  $('iPer').onchange=muda;$('iCli').onchange=muda;$('iDe').onchange=muda;$('iAte').onchange=muda;
+  $('iRel').onclick=()=>relAbrir(st.cli);
 }
+/* ----- relatório mensal do cliente ----- */
+function relDados(cli,ym){const [y,m]=ym.split('-').map(Number),a=new Date(y,m-1,1).getTime(),b=new Date(y,m,1).getTime();
+  const l=itens.filter(x=>x.canal&&cliKey(x)===cli&&dataRef(x)>=a&&dataRef(x)<b).sort((p,q)=>dataRef(p)-dataRef(q));
+  const c=k=>l.filter(x=>x.canal===k).length,pv=l.length?Math.round(c('verde')/l.length*100):0;
+  return {l,mes:MESES[m-1],ano:y,c,pv,t1:media(tRegCanal(l)),t2:media(tCanalDesemb(l))};}
+function relTexto(cli,ym){const d=relDados(cli,ym);if(!d.l.length)return 'Nenhuma DUIMP com canal de '+cli+' em '+d.mes+'/'+d.ano+'.';
+  const p=n=>String(n).padStart(2,'0');
+  return [`Resumo de desembaraço – ${cli} – ${d.mes}/${d.ano}`,'',
+    `Em ${d.mes}, a Aduana registrou ${d.l.length} DUIMP${d.l.length>1?'s':''} para a ${cli.split(' ').slice(0,2).join(' ')}: ${d.pv}% em canal verde.`,
+    `Canais: ${d.c('verde')} verde, ${d.c('amarelo')} amarelo, ${d.c('vermelho')} vermelho${d.c('cinza')?', '+d.c('cinza')+' cinza':''}.`,
+    `Tempo médio do registro até o canal: ${fmtH(d.t1)}.`+(d.t2!=null?` Tempo médio do canal até o desembaraço: ${fmtH(d.t2)}.`:''),'',
+    'Processos:',...d.l.map(x=>{const t=new Date(dataRef(x));return `• ${x.proc||x.duimp}${x.ref?' (Ref. '+x.ref+')':''} – DUIMP ${x.duimp} – ${x.canal} – ${p(t.getDate())}/${p(t.getMonth()+1)}`;})].join('\n');}
+function relAbrir(cli){
+  const clientes=[...new Set(itens.filter(x=>x.canal).map(cliKey))].sort();const n=new Date(),ms=[];
+  for(let k=0;k<12;k++){const d=new Date(n.getFullYear(),n.getMonth()-k,1);ms.push(d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0'));}
+  const padrao=new Date(n.getFullYear(),n.getMonth()-(n.getDate()<10?1:0),1);
+  $('relCli').innerHTML=clientes.map(c=>`<option ${c===cli?'selected':''}>${esc(c)}</option>`).join('');
+  $('relMes').innerHTML=ms.map(v=>{const[y,m]=v.split('-');return `<option value="${v}" ${v===padrao.getFullYear()+'-'+String(padrao.getMonth()+1).padStart(2,'0')?'selected':''}>${MESES[+m-1]}/${y}</option>`;}).join('');
+  relAtual();$('relOv').classList.add('on');}
+function relAtual(){$('relTxt').value=relTexto($('relCli').value,$('relMes').value);}
+$('relCli').onchange=relAtual;$('relMes').onchange=relAtual;
+$('relX').onclick=()=>$('relOv').classList.remove('on');$('relOv').addEventListener('click',e=>{if(e.target.id==='relOv')$('relOv').classList.remove('on');});
+$('relCopiar').onclick=()=>{navigator.clipboard.writeText($('relTxt').value).then(()=>toast('Resumo copiado. Cole no e-mail ou no WhatsApp do cliente.')).catch(()=>toast('Não consegui copiar.'));};
+$('relMail').onclick=()=>{const t=$('relTxt').value,c=$('relCli').value,m=$('relMes').selectedOptions[0].textContent;
+  const html='<div style="font-family:Calibri,Arial,sans-serif;font-size:11pt;color:#1f2937">'+esc(t).replace(/\n/g,'<br>')+'<p style="margin:18px 0 0">Atenciosamente,</p><p style="margin:10px 0 0;font-family:Arial,sans-serif;font-size:10pt;color:#4f7f2a"><b>Aduana Proj. Desp. Transp. Ltda</b></p><p style="margin:0;font-family:Arial,sans-serif;font-size:9pt;color:#4f7f2a">Rua Líbero Badaró, 377 - 10º andar – Cj. 1007<br>CEP: 01009-906 &nbsp;São Paulo / SP</p></div>';
+  const ct=(CFG.contatos||{})[c]||{};baixarEml({para:ct.para||'',cc:'',assunto:'Resumo de desembaraço – '+c+' – '+m,html},'Resumo-'+c.split(' ')[0]+'-'+$('relMes').value);
+  toast('E-mail baixado: abra o arquivo e o Outlook mostra o rascunho pronto.');};
 // ---- modo TV ----
 function tvRender(){
   if($('tv').hidden)return; const n=new Date(); $('tvClock').textContent=pad(n.getHours())+':'+pad(n.getMinutes())+':'+pad(n.getSeconds());
