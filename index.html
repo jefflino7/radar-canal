@@ -253,7 +253,7 @@ details.mails[open] summary::after{content:"▴"}
 .sync{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--verde);margin-right:6px;vertical-align:middle}
 .sync.off{background:var(--amarelo)}
 .leit{font-size:12.5px;font-weight:600;color:#5f6787;background:#eef1fb;border:1px solid #dfe3ef;border-radius:99px;padding:4px 10px;white-space:nowrap}
-body.leitura .acts>:not(.icmsalerta):not(.icmsok),body.leitura .cellin,body.leitura [data-qs],body.leitura #impXls,body.leitura #limpar,body.leitura .bmres,body.leitura .pgrid>.pcol:nth-child(1),body.leitura .pgrid>.pcol:nth-child(3){display:none!important}
+body.leitura .acts>:not(.icmsalerta):not(.icmsok),body.leitura .cellin,body.leitura [data-qs],body.leitura #impXls,body.leitura #buscaPrev,body.leitura #limpar,body.leitura .bmres,body.leitura .pgrid>.pcol:nth-child(1),body.leitura .pgrid>.pcol:nth-child(3){display:none!important}
 body.leitura select[data-canal]{pointer-events:none;opacity:.85;background-image:none}
 body.leitura .tbl th:last-child{color:transparent}
 .tag.uf{margin-left:6px;background:#f1f2f6;color:#5f6787}.tag.ufi{background:#fff1e6;color:#b45309}
@@ -485,6 +485,7 @@ footer{text-align:center;font-size:12px;color:#8a90ab;padding:4px 0 24px}
         <select id="filtro" aria-label="Filtro" style="width:auto"><option value="">Todas</option><option value="ag">Aguardando canal</option><option value="ae">Só aéreo (AI)</option><option value="ma">Só marítimo (MI)</option><option value="rv">Canal anotado</option><option value="hoje">Revelam hoje</option><option value="sp">Sem previsão</option><option value="icms">Gerar ICMS (pendente)</option><option value="arq">Arquivadas</option></select>
         <span class="sp"></span>
         
+        <button class="sm" id="buscaPrev" title="O robô abre cada DUIMP sem previsão no Portal e traz o horário do canal">Buscar previsões no Portal</button>
         <button class="sm" id="impXls" title="Arquivo Acompanhamento_*.xlsx exportado do Sigraweb">Importar Excel do Sigraweb</button><input type="file" id="fXls" accept=".xlsx,.xls,.csv" style="display:none">
         <button class="sm" id="csv">Exportar Excel</button>
         <button class="sm" id="limpar" title="Tira da tabela para todos, mas mantém nos indicadores e relatórios">Arquivar canais anotados</button>
@@ -764,7 +765,7 @@ function render(){
       ${L('Processo',proc,'nw')}
       ${L('Importador',imp)}
       ${L('Recinto',`<span class="cut muted" title="${esc(x.rec||'')}">${esc(recCurto(x.rec))}</span>`)}
-      ${L('Revelação',x.canal&&!x.quando?'<span class="muted">—</span>':x.quando?`<b>${fmt(d).slice(11,16)}</b> <span class="muted">${fmt(d).slice(0,5)}</span>`:'<span class="pill est" title="Use o botão Enviar ao Radar no Portal">consultar previsão</span>','r nw')}
+      ${L('Revelação',x.canal&&!x.quando?'<span class="muted">—</span>':x.quando?`<b>${fmt(d).slice(11,16)}</b> <span class="muted">${fmt(d).slice(0,5)}</span>`:(x.prevStatus?`<span class="pill est" title="${esc(x.prevStatus)}">${x.prevStatus.length>26?esc(x.prevStatus.slice(0,26))+'…':esc(x.prevStatus)}</span>`:x.buscarPrev&&Date.now()-x.buscarPrev<3*86400000?'<span class="pill est" title="O robô vai abrir no Portal e trazer o horário">🔎 robô vai buscar</span>':'<span class="pill est" title="Use Buscar previsões no Portal ou o botão Enviar ao Radar">consultar previsão</span>'),'r nw')}
       ${L('Falta',faltaTxt,'r nw')}
       ${L('Canal',`<select data-canal="${x.id}" aria-label="Canal" title="${x.canalPor?'Anotado por '+esc(x.canalPor):(x.atualizadoPor?'Última alteração: '+esc(x.atualizadoPor):'')}" class="selc ${x.canal?'s-'+x.canal:''}"><option value="">—</option>${Object.keys(CANAIS).map(c=>`<option ${x.canal===c?'selected':''} value="${c}">${c}</option>`).join('')}</select>${chipSit(x)}`)}
       ${L('Ações',`<div class="acts">${blocoIcms(x)}${(!x.proc||!x.imp)?`<button class="sm" data-qs="${x.id}">Salvar</button>`:''}${botaoMail(x,true)}${x.proc?`<a class="btn sm zap${(x.canal?x.zapCanal:x.zapPrev)?' sentg':''}" href="${esc(montarZap(x))}" target="_blank" rel="noopener" data-zap="${x.id}" title="Abre o WhatsApp com a mensagem pronta">${(x.canal?x.zapCanal:x.zapPrev)?'✓ WhatsApp':'WhatsApp'}</a>`:''}${x.canal||x.quando<Date.now()?'':`<a class="btn sm ic${x.agenda?' sentg':''}" href="#" data-ag="${x.id}" title="Lembrete só para mim no Outlook, no horário do canal">${x.agenda?'✓ 📅':'📅'}</a>`}<button class="sm ic${x.nfEm?' sentg':''}" data-nf="${x.id}" title="${x.nfEm?'E-mail de Nota Fiscal já gerado – gerar de novo':'E-mail de Solicitação de Nota Fiscal (com anexos)'}">🧾</button><button class="sm ic" data-edit="${x.id}" title="Editar">✎</button><button class="sm ic" data-del="${x.id}" title="Remover">✕</button></div>`)}
@@ -1055,12 +1056,15 @@ function dataBR(v){if(!v)return null;if(v instanceof Date)return isNaN(v)?null:v
   const m=String(v).match(/(\d{2})\/(\d{2})\/(\d{4})(?:\s+(\d{2}):(\d{2})(?::(\d{2}))?)?/);if(!m)return null;return new Date(+m[3],+m[2]-1,+m[1],+(m[4]||0),+(m[5]||0),+(m[6]||0)).getTime();}
 function corCanal(v){const t=semAc(v);return /verde/.test(t)?'verde':/amarel/.test(t)?'amarelo':/vermelh/.test(t)?'vermelho':/cinza/.test(t)?'cinza':'';}
 $('impXls').onclick=()=>$('fXls').click();
+$('buscaPrev').onclick=()=>{const l=itens.filter(x=>!x.quando&&!x.canal&&!x.arq);if(!l.length){toast('Nenhuma DUIMP sem previsão.');return;}
+  const t=Date.now();l.forEach(x=>{x.buscarPrev=t;x.prevStatus='';});salvar();render();
+  toast(l.length+' DUIMP(s) na fila: o robô vai abrir cada uma no Portal e trazer a previsão do canal (começa em até 5 minutos; precisa de um computador com o Portal logado).');};
 $('fXls').onchange=async e=>{
   const f=e.target.files[0]; e.target.value=''; if(!f)return;
   try{toast('Lendo '+f.name+'…'); const X=await carregaXLSX(); const wb=X.read(await f.arrayBuffer(),{cellDates:true});
     const nomeAba=wb.SheetNames.find(n=>semAc(n)==='acompanhamento')||wb.SheetNames[0];
     const linhas=X.utils.sheet_to_json(wb.Sheets[nomeAba],{defval:'',raw:true});
-    let novos=0,atual=0,ign=0,semPrev=0;
+    let novos=0,atual=0,ign=0,semPrev=0;const novosL=[];
     linhas.forEach(L=>{
       const c={};Object.keys(L).forEach(k=>c[semAc(k)]=L[k]);
       if(String(c['cancelado']||'').trim()){ign++;return;}
@@ -1068,15 +1072,16 @@ $('fXls').onchange=async e=>{
       if(!/^\d{2}BR\d{11}$/.test(reg)){ign++;return;}
       const duimp=reg.slice(0,-1)+'-'+reg.slice(-1);
       const ant=itens.find(x=>x.duimp===duimp);
-      const dados={proc:String(c['codigo']||'').trim().toUpperCase(),imp:String(c['importador']||'').trim(),rec:String(c['recinto']||'').trim(),
+      const dados={proc:String(c['codigo']||'').trim().toUpperCase(),imp:String(c['importador']||'').trim(),ref:String(c['ref. do cliente']||c['ref. cliente']||c['ref cliente']||c['referencia do cliente']||'').trim(),rec:String(c['recinto']||'').trim(),
         analista:String(c['analista despachante']||'').trim(),merc:String(c['observacao do processo']||'').trim(),idSigra:String(c['id sigra']||'').trim(),
         modalTxt:String(c['modal']||'').trim(),registro:dataBR(c['registro']),presenca:dataBR(c['presenca de carga']),lib:dataBR(c['liberacao'])};
       const canal=corCanal(c['canal rfb']);
-      if(ant){Object.keys(dados).forEach(k=>{if(dados[k])ant[k]=dados[k];});if(canal&&!ant.canal){ant.canal=canal;ant.canalEm=ant.canalEm||Date.now();}atual++;if(!ant.quando&&!ant.canal)semPrev++;}
-      else{itens.push({id:Date.now()+Math.random(),duimp,quando:null,definitiva:false,evento:'',oea:'',canal,canalEm:canal?Date.now():null,criado:Date.now(),ref:'',urf:'',...dados});novos++;if(!canal)semPrev++;}
+      if(ant){Object.keys(dados).forEach(k=>{if(dados[k])ant[k]=dados[k];});if(canal&&!ant.canal){ant.canal=canal;ant.canalEm=ant.canalEm||Date.now();}atual++;if(!ant.quando&&!ant.canal){semPrev++;ant.buscarPrev=Date.now();}}
+      else{itens.push({id:Date.now()+Math.random(),duimp,quando:null,definitiva:false,evento:'',oea:'',canal,canalEm:canal?Date.now():null,criado:Date.now(),ref:'',urf:'',...dados,buscarPrev:canal?null:Date.now()});novos++;novosL.push(duimp);if(!canal)semPrev++;}
     });
     salvar();render();
-    toast(`${novos} DUIMP(s) novas, ${atual} atualizadas${ign?', '+ign+' ignoradas (canceladas ou sem registro)':''}. ${semPrev?semPrev+' sem previsão: use o botão "Enviar ao Radar" no Portal em cada uma.':''}`);
+    toast(`${novos} DUIMP(s) novas, ${atual} atualizadas${ign?', '+ign+' ignoradas (canceladas ou sem registro)':''}. ${semPrev?semPrev+' sem previsão: o robô vai buscar no Portal em até 5 minutos (precisa de um computador com o Portal logado).':''}`);
+    if(novos&&PODE)avisarEquipe('novo','📥 *'+novos+' DUIMP'+(novos>1?'s':'')+' nova'+(novos>1?'s':'')+' no Radar* (importação do Sigraweb)\n'+itens.filter(x=>novosL.includes(x.duimp)).map(x=>[x.proc,x.imp].filter(Boolean).join(' · ')).join('\n')+'\nO robô vai buscar a previsão do canal no Portal.');
   }catch(err){toast('Não consegui ler o arquivo: '+err.message);}
 };
 // ---- indicadores ----
@@ -1388,7 +1393,7 @@ function pendencias(){const n=Date.now(),r=[];
   itens.forEach(x=>{
     if(icmsPend(x))r.push({k:'i:'+x.duimp,t:'i',x});
     else if(!x.canal&&x.quando&&n-x.quando>=15*60000&&n-x.quando<3*24*3600000)r.push({k:'c:'+x.duimp,t:'c',x});
-    else if(!x.canal&&!x.quando)r.push({k:'s:'+x.duimp,t:'s',x});});
+    else if(!x.canal&&!x.quando&&!(x.buscarPrev&&Date.now()-x.buscarPrev<3*36e5&&!/sem login|não/i.test(x.prevStatus||'')))r.push({k:'s:'+x.duimp,t:'s',x});});
   return r;}
 function pendItem(p){const x=p.x,nm=[x.proc,x.imp].filter(Boolean).map(esc).join(' · ');let m='',a='';
   if(p.t==='c'){m='Previsto para '+fmt(new Date(x.quando)).slice(0,16)+' · ninguém anotou a cor';
