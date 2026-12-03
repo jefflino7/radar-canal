@@ -63,6 +63,21 @@ label{display:block;font-size:12.5px;color:var(--muted);margin:12px 0 5px;font-w
 .zapRow input{width:100%}.zapEv{grid-column:1/-1;display:flex;gap:14px;flex-wrap:wrap;font-size:12.5px;color:var(--muted);padding:2px 2px 8px;border-bottom:1px solid var(--line)}
 .zapEv label{display:flex;gap:5px;align-items:center;margin:0}.zapEv input{width:auto}
 @media (max-width:760px){.zapRow{grid-template-columns:1fr 1fr}}
+.rpWrap{position:relative}
+.rpill{display:inline-flex;align-items:center;gap:7px}
+.rpop{position:absolute;right:0;top:calc(100% + 8px);width:min(520px,92vw);background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:0 18px 40px rgba(20,24,60,.18);padding:14px 16px;z-index:50}
+.rpopHd{display:flex;flex-direction:column;gap:2px;font-size:13px}.rpopHd b{font-size:14px}
+.rbanner{display:none;align-items:center;gap:10px;padding:11px 16px;border-radius:14px;margin-bottom:14px;font-weight:600;font-size:14px}
+.rbanner.at{display:flex;background:#fdf3d7;color:#7a5900;border:1px solid #f3dd94}.rbanner.er{display:flex;background:#fde8e8;color:#b42318;border:1px solid #f6c1c1}
+.saude{padding:12px 16px}
+.saude summary{display:flex;align-items:center;gap:8px;cursor:pointer;list-style:none;font-size:13.5px;flex-wrap:wrap}
+.saude summary::-webkit-details-marker{display:none}
+.saude .gt{margin-left:auto;font-size:12px;color:var(--azul)}.saude[open] .gt{visibility:hidden}
+.sdot{width:10px;height:10px;border-radius:50%;background:#9aa3b8;flex:none}
+.sdot.ok{background:#14975a;box-shadow:0 0 0 4px rgba(20,151,90,.15)}.sdot.at{background:#d4a017;box-shadow:0 0 0 4px rgba(212,160,23,.18)}.sdot.er{background:#d93636;box-shadow:0 0 0 4px rgba(217,54,54,.15)}
+.srow{display:grid;grid-template-columns:auto 1fr auto;gap:4px 10px;align-items:center;padding:9px 0;border-top:1px solid var(--line);font-size:12.5px}
+.srow:first-child{margin-top:10px}.srow b{font-size:13px}.srow .muted{grid-column:2/-1}
+.sbad{font-size:11px;font-weight:700;padding:2px 7px;border-radius:99px}.sbad.ok{background:#e6f6ee;color:#0f7a48}.sbad.at{background:#fdf3d7;color:#8a6500}.sbad.er{background:#fde8e8;color:#b42318}.sbad.off{background:#eef0f5;color:#6b7290}
 /* e-mail de Nota Fiscal */
 .nfBox{width:min(720px,100%)}
 .nfGrid{display:grid;grid-template-columns:1fr 1fr;gap:10px 14px;padding:14px 0 4px}
@@ -315,6 +330,8 @@ footer{text-align:center;font-size:12px;color:#8a90ab;padding:4px 0 24px}
     <span class="sp"></span>
     <button class="sm" id="instalar" style="display:none;background:var(--grad);color:#fff;border:0;font-weight:600">Instalar app do Windows</button>
     <span class="leit" id="leit" hidden>👁 Somente visualização</span>
+    <div class="rpWrap"><button class="sm rpill" id="roboPill" type="button" title="Robô do canal – ver computadores"><span class="sdot" id="saudeDot"></span><span id="saudeCurto">Robô</span></button>
+      <div class="rpop" id="roboPop" hidden><div class="rpopHd"><b>Robô do canal</b><span class="muted" id="saudeTxt"></span></div><div id="saudeLista"></div></div></div>
     <button class="sm" id="tvBtn" title="Tela cheia para monitor do operacional">Modo TV</button>
     <div class="umenu"><button class="sm ubtn" id="ubtn" type="button"><span class="quem" id="quem"></span><span class="seta">▾</span></button>
       <div class="udrop" id="udrop" hidden><button class="sm" id="perm" type="button">Ativar notificações</button><button class="sm" id="teste" type="button">Testar som</button><button class="sm" id="sair" type="button" hidden>Sair</button></div></div>
@@ -343,6 +360,7 @@ footer{text-align:center;font-size:12px;color:#8a90ab;padding:4px 0 24px}
   <div class="pendBd" id="pendBd"></div>
   <div class="pendFt"><span>Quando alguém resolve, sai da lista de todos.</span><button id="pendVer">Ver na tabela</button><button class="primary" id="pendSoneca">Lembrar em 15 min</button></div>
 </div></div>
+<div class="rbanner" id="roboBanner"><span class="sdot" id="rbDot"></span><span id="rbTxt"></span><button class="sm" id="rbVer" type="button" style="margin-left:auto">Ver computadores</button></div>
 <div class="banner" id="banner"><span id="bannerTxt"></span><a class="btn sm" style="margin-left:auto;background:#fff;color:#b91c1c;border:0" href="https://portalunico.siscomex.gov.br/" target="_blank" rel="noopener">Abrir Portal Único</a><button id="ok" style="margin-left:0">Ok</button></div>
 
   <section class="hero">
@@ -530,9 +548,9 @@ async function iniciarFirebase(){
     catch(err){$('lerro').textContent=/invalid|wrong|user-not-found|credential/.test(err.code||'')?'E-mail ou senha incorretos.':'Não consegui entrar: '+(err.code||err.message);$('lerro').style.display='block';}
     $('lbtn').disabled=false;$('lbtn').textContent='Entrar';};
   $('sair').onclick=()=>auth.signOut(au);
-  let pararLista=null,pararCfg=null,pararAcesso=null;
+  let pararLista=null,pararCfg=null,pararAcesso=null,pararSaude=null;
   auth.onAuthStateChanged(au,u=>{
-    USER=u; if(pararLista){pararLista();pararLista=null;} if(pararCfg){pararCfg();pararCfg=null;}
+    USER=u; if(pararLista){pararLista();pararLista=null;} if(pararCfg){pararCfg();pararCfg=null;} if(pararSaude){pararSaude();pararSaude=null;}
     if(!u){if(pararAcesso){pararAcesso();pararAcesso=null;}$('login').hidden=false;$('sair').hidden=true;$('quem').textContent='';itens=[];sincron={};render();return;}
     $('login').hidden=true;$('sair').hidden=false;$('quem').innerHTML='<i class="sync"></i>'+esc(u.email);
     try{avisados=JSON.parse(localStorage.getItem(KEY+'.avisados.'+u.uid)||'{}');}catch(e){avisados={};}
@@ -550,6 +568,7 @@ async function iniciarFirebase(){
       if(ehAdmin&&!d.exists())fs.setDoc(fs.doc(db,'radar_config','acesso'),{editores:[ADMIN]}).catch(erroFB);
       aplicaPerfil(ehAdmin||EDITORES.includes(u.email.toLowerCase()),ehAdmin);
     },()=>aplicaPerfil(false,false));
+    pararSaude=fs.onSnapshot(fs.collection(db,'radar_config'),snap=>{const l=[];snap.forEach(d=>{if(String(d.id).startsWith('saude_'))l.push(d.data());});SAUDE=l;saudeRender();},()=>{});
     pararCfg=fs.onSnapshot(fs.doc(db,'radar_config','geral'),d=>{CFG=d.exists()?d.data():{};preencheCfg();if(!CFG.aereo&&!CFG.mar){$('mailsBox').open=true;}render();});
   });
 }
@@ -1115,6 +1134,42 @@ $('zapLista').addEventListener('click',e=>{
 });
 
 
+
+/* ===== saúde do robô do canal: cada extensão avisa a cada 5 min que está viva ===== */
+let SAUDE=[];
+function haQuanto(t){const m=Math.round((Date.now()-t)/60000);return m<1?'agora':m<60?'há '+m+' min':m<1440?'há '+Math.round(m/60)+' h':'há '+Math.round(m/1440)+' d';}
+function saudeDe(x){
+  const on=x.em&&Date.now()-x.em<12*60000;
+  if(!on)return {cls:'off',dot:'',txt:'desligado'};
+  if(x.robo===false)return {cls:'off',dot:'',txt:'robô desligado'};
+  const semLogin=x.loginFalhaEm&&(!x.ultimaOkEm||x.loginFalhaEm>x.ultimaOkEm)&&Date.now()-x.loginFalhaEm<3*3600000;
+  if(semLogin)return {cls:'at',dot:'at',txt:'Portal sem login'};
+  if(!x.abasPortal&&!(x.ultimaOkEm&&Date.now()-x.ultimaOkEm<3*3600000))return {cls:'at',dot:'at',txt:'Portal não aberto'};
+  return {cls:'ok',dot:'ok',txt:'pronto'};
+}
+function saudeRender(){
+  const l=SAUDE.map(x=>({...x,ultimaConsulta:x.ucEm?{em:x.ucEm,duimp:x.ucDuimp,proc:x.ucProc,resultado:x.ucRes}:x.ultimaConsulta})).sort((a,b)=>(b.em||0)-(a.em||0)),st=l.map(saudeDe),prontos=st.filter(s=>s.cls==='ok').length,atenc=st.filter(s=>s.cls==='at').length;
+  const agora=Date.now(),hora=itens.filter(x=>!x.canal&&x.quando&&x.quando>agora-5*60000&&x.quando<agora+3600000).length;
+  let dot='er',txt='nenhum computador com o robô ligado'+(hora?` · ${hora} DUIMP(s) revelam na próxima hora`:'');
+  if(prontos){dot='ok';txt=prontos+(prontos>1?' computadores prontos':' computador pronto');}
+  else if(atenc){dot='at';txt='atenção: '+st.find(s=>s.cls==='at').txt.toLowerCase()+(hora?` · ${hora} DUIMP(s) na próxima hora`:'');}
+  const ult=l.filter(x=>x.ultimaConsulta&&x.ultimaConsulta.em).sort((a,b)=>b.ultimaConsulta.em-a.ultimaConsulta.em)[0];
+  if(ult&&prontos){const u=ult.ultimaConsulta;txt+=` · última consulta ${haQuanto(u.em)}: ${u.proc||u.duimp} → ${u.resultado}`;}
+  $('saudeDot').className='sdot '+dot;$('saudeTxt').textContent=txt.charAt(0).toUpperCase()+txt.slice(1);
+  $('saudeCurto').textContent=dot==='ok'?'Robô pronto':dot==='at'?'Robô: atenção':'Robô parado';
+  // faixa no topo só quando há problema e DUIMPs para revelar nas próximas horas
+  const prox3h=itens.filter(x=>!x.canal&&x.quando&&x.quando>agora-30*60000&&x.quando<agora+3*3600000).length;
+  const rb=$('roboBanner');rb.className='rbanner'+(dot!=='ok'&&prox3h?' '+dot:'');$('rbDot').className='sdot '+dot;
+  $('rbTxt').textContent=dot==='er'?'Robô do canal parado: '+txt:'Robô do canal – '+txt;
+  $('saudeLista').innerHTML=l.length?l.map((x,i)=>{const s=st[i],u=x.ultimaConsulta;
+    return `<div class="srow"><span class="sdot ${s.dot}"></span><b>${esc(x.nome||String(x.email||'').split('@')[0])} <span class="muted" style="font-weight:400">· ${esc(x.email||'')}</span></b><span class="sbad ${s.cls}">${esc(s.txt)}</span>
+      <span class="muted">Visto ${x.em?haQuanto(x.em):'—'} · ${x.abasPortal?x.abasPortal+' aba(s) do Portal aberta(s)':'nenhuma aba do Portal aberta'}${u&&u.em?` · última consulta ${haQuanto(u.em)}: ${esc(u.proc||u.duimp)} → ${esc(u.resultado)}`:''} · extensão ${esc(x.versao||'?')}</span></div>`;}).join('')
+    :'<div class="srow"><span></span><span class="muted">Nenhuma extensão deu sinal ainda. Atualize a extensão para a versão nova em cada computador.</span></div>';
+}
+setInterval(saudeRender,30000);
+$('roboPill').onclick=e=>{e.stopPropagation();$('roboPop').hidden=!$('roboPop').hidden;};
+$('rbVer').onclick=e=>{e.stopPropagation();$('roboPop').hidden=false;window.scrollTo({top:0,behavior:'smooth'});};
+document.addEventListener('click',e=>{if(!e.target.closest('.rpWrap'))$('roboPop').hidden=true;});
 /* ===== avisos para a equipe (WhatsApp/CallMeBot e Telegram) enviados pelo site ===== */
 function textoNovo(x){const q=x.quando?new Date(x.quando):null,p=n=>String(n).padStart(2,'0');
   return '🆕 *Nova DUIMP no Radar*\n'+[x.proc,x.imp].filter(Boolean).join(' · ')+'\nDUIMP '+x.duimp+'\n'+(q?'Canal previsto: '+p(q.getDate())+'/'+p(q.getMonth()+1)+' '+p(q.getHours())+':'+p(q.getMinutes())+(x.definitiva?' (definitiva)':' (estimativa)'):'Sem previsão de canal ainda')+(USER?'\nAdicionada por '+USER.email.split('@')[0]:'');}
