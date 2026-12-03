@@ -437,6 +437,13 @@ footer{text-align:center;font-size:12px;color:#8a90ab;padding:4px 0 24px}
         <div id="zapLista"></div>
         <button class="sm" id="zapAdd" type="button" style="margin-top:8px">+ Adicionar pessoa</button>
       </details>
+      <details class="sub" id="tgBox"><summary>Telegram da equipe <span class="psub">· avisos automáticos do robô (gratuito e oficial)</span></summary>
+        <div class="hint" style="margin-top:6px">1) No Telegram, abra o <b>@BotFather</b> → <b>/newbot</b> → dê um nome e um usuário terminado em "bot" → copie o <b>token</b> e cole abaixo.<br>2) Cada pessoa abre o link do robô e toca em <b>Iniciar</b>. 3) Clique em <b>Buscar pessoas</b>.</div>
+        <div style="display:flex;gap:6px;margin-top:8px"><input id="tgToken" placeholder="Token do robô (ex.: 7712345678:AAH...)" style="flex:1"><button class="sm" id="tgSalvar" type="button">Salvar token</button></div>
+        <div id="tgBotInfo" class="hint"></div>
+        <button class="sm" id="tgBuscar" type="button" style="margin-top:6px">Buscar pessoas</button>
+        <div id="tgLista"></div>
+      </details>
       </div></div>
     </details>
 
@@ -511,7 +518,7 @@ function aplicaPerfil(pode,admin){
 }
 function salvarCfg(){if(!FB||!USER||!PODE)return;FB.setDoc(FB.doc(FB.db,'radar_config','geral'),{...CFG,atualizadoPor:USER.email},{merge:true}).catch(erroFB);}
 function preencheCfg(){const m=CFG,set=(id,v)=>{if(document.activeElement!==$(id))$(id).value=v||'';};
-  set('mAereo',m.aereo);set('mMar',m.mar);set('mCc',m.cc);set('wAereo',m.waereo);set('wMar',m.wmar);if(document.activeElement!==$('mFmt'))$('mFmt').value=m.formato||'bonito';if(document.activeElement!==$('ufIcms'))$('ufIcms').value=m.ufsIcms||'RS';if(document.activeElement!==$('mOut'))$('mOut').value=m.out||'desktop';$('autoMail').checked=m.autoMail!==false;zapDesenha();}
+  set('mAereo',m.aereo);set('mMar',m.mar);set('mCc',m.cc);set('wAereo',m.waereo);set('wMar',m.wmar);if(document.activeElement!==$('mFmt'))$('mFmt').value=m.formato||'bonito';if(document.activeElement!==$('ufIcms'))$('ufIcms').value=m.ufsIcms||'RS';if(document.activeElement!==$('mOut'))$('mOut').value=m.out||'desktop';$('autoMail').checked=m.autoMail!==false;zapDesenha();tgDesenha();}
 async function iniciarFirebase(){
   if(!FIREBASE_CONFIG){$('lsub').textContent='Falta configurar o Firebase neste arquivo (FIREBASE_CONFIG).';$('lbtn').disabled=true;return;}
   const V='10.12.2',B='https://www.gstatic.com/firebasejs/'+V+'/';
@@ -1106,6 +1113,38 @@ $('zapLista').addEventListener('click',e=>{
     const txt='✅ *Radar do Canal*: teste de aviso pelo WhatsApp para '+(p.nome||'a equipe')+'.';
     fetch('https://api.callmebot.com/whatsapp.php?phone='+encodeURIComponent(zapTel(p.tel))+'&text='+encodeURIComponent(txt)+'&apikey='+encodeURIComponent(p.key),{mode:'no-cors'}).then(()=>toast('Teste enviado. Deve chegar no WhatsApp em até 1 minuto.')).catch(()=>toast('Não consegui enviar o teste.'));}
 });
+
+/* ===== Telegram da equipe ===== */
+const TG=(t,metodo,par)=>fetch('https://api.telegram.org/bot'+t+'/'+metodo+(par?'?'+new URLSearchParams(par):'')).then(r=>r.json());
+function tgLer(){try{return JSON.parse(CFG.tgEquipe||'[]');}catch(e){return [];}}
+function tgColhe(){return [...document.querySelectorAll('#tgLista .zapRow')].map(r=>{const o={chat:r.dataset.chat};r.querySelectorAll('[data-tf]').forEach(i=>o[i.dataset.tf]=i.value.trim());r.querySelectorAll('[data-te]').forEach(c=>o[c.dataset.te]=c.checked);return o;});}
+function tgDesenha(lista){
+  if(document.activeElement!==$('tgToken'))$('tgToken').value=CFG.tgToken||'';
+  const l=lista||tgLer();
+  if(!lista&&$('tgLista').querySelector('.zapRow')&&JSON.stringify(tgColhe())===JSON.stringify(l))return;
+  const ev=[['canal','Canal revelado'],['icms','Gerar guia de ICMS'],['falha','Robô não conseguiu ler']];
+  $('tgLista').innerHTML=l.length?l.map((p,i)=>`<div class="zapRow" data-chat="${esc(p.chat)}" style="grid-template-columns:1.4fr 1fr auto"><input data-tf="nome" value="${esc(p.nome||'')}" placeholder="Nome"><span class="hint" style="margin:0">ID ${esc(p.chat)}</span><span style="display:flex;gap:4px"><button class="sm" type="button" data-tt="${i}">Testar</button><button class="sm ic" type="button" data-tx="${i}" title="Tirar">✕</button></span>
+    <div class="zapEv">${ev.map(([k,t])=>`<label><input type="checkbox" data-te="${k}" ${p[k]===false?'':'checked'}> ${t}</label>`).join('')}</div></div>`).join(''):'<div class="hint">Ninguém cadastrado ainda.</div>';
+}
+function tgSalvaLista(l){CFG={...CFG,tgEquipe:JSON.stringify(l)};salvarCfg();tgDesenha(l);}
+async function tgInfo(){const t=CFG.tgToken;if(!t){$('tgBotInfo').textContent='';return;}
+  try{const r=await TG(t,'getMe');$('tgBotInfo').innerHTML=r.ok?`Robô: <b>@${esc(r.result.username)}</b> · link para a equipe: <a href="https://t.me/${esc(r.result.username)}" target="_blank" rel="noopener">t.me/${esc(r.result.username)}</a>`:'Token inválido – confira no @BotFather.';}catch(e){$('tgBotInfo').textContent='Não consegui falar com o Telegram.';}}
+$('tgSalvar').onclick=()=>{CFG={...CFG,tgToken:$('tgToken').value.trim()};salvarCfg();toast('Token salvo.');tgInfo();};
+$('tgBuscar').onclick=async()=>{
+  const t=CFG.tgToken||$('tgToken').value.trim();if(!t){toast('Cole o token do robô primeiro.');return;}
+  try{const r=await TG(t,'getUpdates');if(!r.ok){toast('Token inválido.');return;}
+    const l=tgColhe();let novos=0;
+    r.result.forEach(u=>{const m=u.message||u.my_chat_member||{};const c=m.chat;if(!c||c.type!=='private')return;
+      if(!l.some(p=>String(p.chat)===String(c.id))){l.push({chat:String(c.id),nome:[c.first_name,c.last_name].filter(Boolean).join(' ')||c.username||'',canal:true,icms:true,falha:true});novos++;}});
+    tgSalvaLista(l);toast(novos?novos+' pessoa(s) adicionada(s).':'Ninguém novo. Peça para a pessoa abrir o robô e tocar em Iniciar (ou mandar um "oi") e busque de novo.');
+  }catch(e){toast('Não consegui falar com o Telegram.');}};
+$('tgLista').addEventListener('change',e=>{if(e.target.matches('input'))tgSalvaLista(tgColhe());});
+$('tgLista').addEventListener('click',async e=>{
+  const x=e.target.dataset.tx,t=e.target.dataset.tt;
+  if(x!=null){const l=tgColhe();l.splice(+x,1);tgSalvaLista(l);}
+  if(t!=null){const p=tgColhe()[+t];try{const r=await TG(CFG.tgToken,'sendMessage',{chat_id:p.chat,text:'✅ Radar do Canal: teste de aviso pelo Telegram para '+(p.nome||'a equipe')+'.'});toast(r.ok?'Teste enviado.':'Falhou: '+(r.description||''));}catch(err){toast('Não consegui enviar.');}}
+});
+$('tgBox').addEventListener('toggle',()=>{if($('tgBox').open)tgInfo();});
 /* ===== ICMS SP e e-mail de Solicitação de Nota Fiscal ===== */
 function urlIcmsSP(x){return 'https://www4.fazenda.sp.gov.br/Duimp/login#radar-icms='+String(x.duimp).toUpperCase()+'|'+String(x.cnpj||'').replace(/\D/g,'');}
 const NF_CC='auxiliar@aduana.org; transporte@aduana.org; diego@aduana.org; nilson@aduana.org';
