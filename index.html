@@ -253,7 +253,7 @@ details.mails[open] summary::after{content:"▴"}
 .sync{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--verde);margin-right:6px;vertical-align:middle}
 .sync.off{background:var(--amarelo)}
 .leit{font-size:12.5px;font-weight:600;color:#5f6787;background:#eef1fb;border:1px solid #dfe3ef;border-radius:99px;padding:4px 10px;white-space:nowrap}
-body.leitura .acts>:not(.icmsalerta):not(.icmsok),body.leitura .cellin,body.leitura [data-qs],body.leitura #impXls,body.leitura #buscaPrev,body.leitura #limpar,body.leitura .bmres,body.leitura .pgrid>.pcol:nth-child(1),body.leitura .pgrid>.pcol:nth-child(3){display:none!important}
+body.leitura .acts>:not(.icmsalerta):not(.icmsok),body.leitura .cellin,body.leitura [data-qs],body.leitura #impXls,body.leitura #envBox,body.leitura #buscaPrev,body.leitura #limpar,body.leitura .bmres,body.leitura .pgrid>.pcol:nth-child(1),body.leitura .pgrid>.pcol:nth-child(3){display:none!important}
 body.leitura select[data-canal]{pointer-events:none;opacity:.85;background-image:none}
 body.leitura .tbl th:last-child{color:transparent}
 .tag.uf{margin-left:6px;background:#f1f2f6;color:#5f6787}.tag.ufi{background:#fff1e6;color:#b45309}
@@ -471,6 +471,25 @@ footer{text-align:center;font-size:12px;color:#8a90ab;padding:4px 0 24px}
         <label class="nfChk" style="margin-top:12px"><input type="checkbox" id="autoMail"> Robô do canal: quando ele anotar a cor, abrir sozinho o e-mail do canal no Outlook (no computador que consultou)</label>
         <div class="hint">Separe por ponto e vírgula. Em cada DUIMP, "E-mail" abre a mensagem pronta e "Convite" baixa uma reunião para o Outlook do computador com a equipe como participante, e 📅 baixa um lembrete só para você. Os dois tocam 1 minuto antes do horário do canal.</div>
       </details>
+      <details class="sub" id="envBox"><summary>Envio automático de e-mails <span class="psub" id="envSt">· sem Outlook, De: noreply</span></summary>
+        <div class="hint" style="margin-top:6px">O robô envia sozinho, pelo serviço <b>Brevo</b> (grátis até 300 e-mails/dia), os e-mails abaixo para os destinatários aéreo/marítimo. Não precisa abrir o Outlook nem clicar em Enviar. Quem envia é a extensão do computador que estiver ligado (só um envia, sem duplicar).</div>
+        <label class="nfChk" style="margin-top:8px"><input type="checkbox" id="envAtivo"> <b>Ligar o envio automático</b></label>
+        <label for="envKey">Chave da API do Brevo</label><input id="envKey" type="password" autocomplete="off" placeholder="xkeysib-…">
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+          <div><label for="envDe">Remetente (confirmado no Brevo)</label><input id="envDe" placeholder="noreply@aduana.org"></div>
+          <div><label for="envNome">Nome do remetente</label><input id="envNome" placeholder="Aduana – Radar do Canal"></div>
+        </div>
+        <label for="envResp">Respostas vão para (opcional)</label><input id="envResp" placeholder="internacional@aduana.org">
+        <div style="margin-top:8px">
+          <label class="nfChk"><input type="checkbox" id="envPrev"> Previsão do canal, com o convite (.ics) anexo</label>
+          <label class="nfChk" style="margin-left:22px"><input type="checkbox" id="envEst"> também quando a data ainda é estimativa (senão, só a data definitiva)</label>
+          <label class="nfChk"><input type="checkbox" id="envCanal"> Canal revelado</label>
+          <label class="nfChk"><input type="checkbox" id="envDes"> Desembaraço (canais amarelo, vermelho e cinza)</label>
+        </div>
+        <div class="hint" id="envInfo" style="margin-top:6px"></div>
+        <button class="sm" id="envSalva" type="button" style="margin-top:6px">Salvar envio automático</button>
+        <div class="hint">Para testar, abra a extensão e clique em <b>Testar envio</b>: chega um e-mail para você.</div>
+      </details>
       <details class="sub" id="zapBox"><summary>WhatsApp da equipe <span class="psub">· avisos automáticos do robô (CallMeBot)</span></summary>
         <div class="hint" style="margin-top:6px">Cada pessoa ativa uma vez no próprio celular: salve o contato <b>+34 644 71 81 99</b>, mande pelo WhatsApp a frase <b>I allow callmebot to send me messages</b> e anote a chave (apikey) que o robô responde. Depois cadastre aqui.</div>
         <div id="zapLista"></div>
@@ -557,6 +576,17 @@ function aplicaPerfil(pode,admin){
   render();
 }
 function salvarCfg(){if(!FB||!USER||!PODE)return;FB.setDoc(FB.doc(FB.db,'radar_config','geral'),{...CFG,atualizadoPor:USER.email},{merge:true}).catch(erroFB);}
+let ENV={};
+function envPreenche(){const v=ENV,set=(id,x)=>{if(document.activeElement!==$(id))$(id).value=x||'';};
+  $('envAtivo').checked=!!v.ativo;$('envPrev').checked=v.prev!==false;$('envEst').checked=!!v.estimativa;$('envCanal').checked=v.canal!==false;$('envDes').checked=v.desemb!==false;
+  set('envDe',v.de);set('envNome',v.nome);set('envResp',v.responder);$('envKey').placeholder=v.apiKey?'•••••••• (chave salva – deixe em branco para manter)':'xkeysib-…';
+  const f=t=>t?fmt(new Date(t)).slice(0,16):'';
+  $('envSt').textContent=v.ativo&&v.apiKey?'· ligado':'· desligado';
+  $('envInfo').innerHTML=(v.ultEm?'Último envio: <b>'+esc(f(v.ultEm))+'</b> · '+esc(v.ultTxt||''):'Nenhum envio ainda.')+(v.erro?'<br><span style="color:#b42318">Última falha ('+esc(f(v.erroEm))+'): '+esc(v.erro)+'</span>':'');}
+function envSalvar(){if(!FB||!USER||!PODE)return;const k=$('envKey').value.trim();
+  const d={ativo:$('envAtivo').checked,prev:$('envPrev').checked,estimativa:$('envEst').checked,canal:$('envCanal').checked,desemb:$('envDes').checked,de:$('envDe').value.trim()||'noreply@aduana.org',nome:$('envNome').value.trim()||'Aduana – Radar do Canal',responder:$('envResp').value.trim(),atualizadoPor:USER.email};
+  if(k)d.apiKey=k; if(d.ativo&&!k&&!ENV.apiKey){toast('Cole a chave da API do Brevo antes de ligar.');return;}
+  FB.setDoc(FB.doc(FB.db,'radar_config','envio'),d,{merge:true}).then(()=>{$('envKey').value='';toast(d.ativo?'Envio automático ligado. A extensão envia em até 2 minutos.':'Envio automático salvo (desligado).');}).catch(erroFB);}
 function preencheCfg(){const m=CFG,set=(id,v)=>{if(document.activeElement!==$(id))$(id).value=v||'';};
   set('mAereo',m.aereo);set('mMar',m.mar);set('mCc',m.cc);set('wAereo',m.waereo);set('wMar',m.wmar);if(document.activeElement!==$('mFmt'))$('mFmt').value=m.formato||'bonito';if(document.activeElement!==$('ufIcms'))$('ufIcms').value=m.ufsIcms||'RS';if(document.activeElement!==$('mOut'))$('mOut').value=m.out||'desktop';$('autoMail').checked=m.autoMail!==false;zapDesenha();tgDesenha();}
 async function iniciarFirebase(){
@@ -591,6 +621,7 @@ async function iniciarFirebase(){
       aplicaPerfil(ehAdmin||EDITORES.includes(u.email.toLowerCase()),ehAdmin);
     },()=>aplicaPerfil(false,false));
     pararSaude=fs.onSnapshot(fs.collection(db,'radar_config'),snap=>{const l=[];snap.forEach(d=>{if(String(d.id).startsWith('saude_'))l.push(d.data());});SAUDE=l;saudeRender();},()=>{});
+    fs.onSnapshot(fs.doc(db,'radar_config','envio'),d=>{ENV=d.exists()?d.data():{};envPreenche();},()=>{});
     pararCfg=fs.onSnapshot(fs.doc(db,'radar_config','geral'),d=>{CFG=d.exists()?d.data():{};preencheCfg();if(!CFG.aereo&&!CFG.mar){$('mailsBox').open=true;}render();});
   });
 }
@@ -1282,6 +1313,7 @@ function baixarEml(o,nome){
   m.push('Subject: '+cab(o.assunto||''),'MIME-Version: 1.0','Content-Type: text/html; charset="utf-8"','Content-Transfer-Encoding: base64','',linhas76(b64utf8('<html><head><meta charset="utf-8"></head><body>'+o.html+'</body></html>')));
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([m.join('\r\n')],{type:'message/rfc822'}));a.download=nome+'.eml';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},1500);
 }
+$('envSalva').onclick=envSalvar;
 $('autoMail').addEventListener('change',()=>{CFG={...CFG,autoMail:$('autoMail').checked};salvarCfg();toast('Configuração salva para toda a equipe.');});
 /* ===== WhatsApp da equipe (CallMeBot) ===== */
 let ZAP_ED=null;
