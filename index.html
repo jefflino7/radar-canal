@@ -484,7 +484,7 @@ footer{text-align:center;font-size:12px;color:#8a90ab;padding:4px 0 24px}
           <label class="nfChk"><input type="checkbox" id="envPrev"> Previsão do canal, com o convite (.ics) anexo</label>
           <label class="nfChk" style="margin-left:22px"><input type="checkbox" id="envEst"> também quando a data ainda é estimativa (senão, só a data definitiva)</label>
           <label class="nfChk"><input type="checkbox" id="envCanal"> Canal revelado</label>
-          <label class="nfChk"><input type="checkbox" id="envDes"> Desembaraço (canais amarelo, vermelho e cinza)</label>
+          <label class="nfChk"><input type="checkbox" id="envDes"> Desembaraço (todos os canais)</label>
         </div>
         <div class="hint" id="envInfo" style="margin-top:6px"></div>
         <button class="sm" id="envSalva" type="button" style="margin-top:6px">Salvar envio automático</button>
@@ -881,7 +881,7 @@ function botaoMail(x,c){
   if(!e.para)return `<button class="sm btn mail" data-cfg="1">${c?'Configurar e-mails':'Configurar e-mails '+rot}</button>`;
   const enviado=x.canal?x.mailCanal:x.mailPrev;
   const conv=(!x.canal&&x.quando>Date.now())?`<a class="btn sm mail${x.convite?' sent':''}" ${true?'href="#"':`href="${esc(montarConvite(x))}" target="_blank" rel="noopener"`} data-conv="${x.id}" title="Reunião às ${fmt(new Date(x.quando)).slice(11,16)} com: ${esc(e.para)}">${x.convite?'✓ Convite':(c?'Convite':'Convite Outlook')}</a>`:'';
-  const des=(x.desembEm&&x.canal&&x.canal!=='verde')?`<a class="btn sm mail${x.mailDesemb?' sent':''}" href="${esc(montarEmailDesemb(x).href)}" data-maild="${x.id}" title="E-mail do desembaraço · Para: ${esc(e.para)}">${x.mailDesemb?'✓ E-mail desemb.':'E-mail desembaraço'}</a>`:'';
+  const des=(x.desembEm&&x.canal)?`<a class="btn sm mail${x.mailDesemb?' sent':''}" href="${esc(montarEmailDesemb(x).href)}" data-maild="${x.id}" title="E-mail do desembaraço · Para: ${esc(e.para)}">${x.mailDesemb?'✓ E-mail desemb.':'E-mail desembaraço'}</a>`:'';
   return des+`<a class="btn sm mail${enviado?' sent':''}" href="${esc(e.href)}" data-mail="${x.id}" title="Para: ${esc(e.para)}">${c?(enviado?'✓ E-mail':(x.canal?'E-mail canal':'E-mail')):(enviado?'✓ E-mail '+rot+' gerado':(x.canal?'E-mail do canal ('+rot+')':'E-mail ao '+rot))}</a>${conv}`;
 }
 function hash(s){let h=0;for(const c of s)h=(h*31+c.charCodeAt(0))|0;return Math.abs(h);}
@@ -1010,7 +1010,7 @@ function montarEmailDesemb(x){
     '✅ DESEMBARAÇADA'+(dd?' em '+fmt(dd).slice(0,10)+' às '+fmt(dd).slice(11,16):''),'',
     '▸ Processo: '+x.proc+' ('+rot+')',x.ref?'▸ Ref. cliente: '+x.ref:null,x.imp?'▸ Importador: '+x.imp:null,'▸ DUIMP: '+x.duimp,
     x.rec?'▸ Recinto: '+x.rec:null,x.urf?'▸ URF de despacho: '+x.urf:null,'▸ Canal: '+cn,
-    conf?'▸ Tempo em conferência: '+conf:null,x.fiscal?'▸ Auditor fiscal: '+x.fiscal:null,x.situacao?'▸ Situação no Portal: '+x.situacao:null,'',
+    conf?'▸ Tempo do canal ao desembaraço: '+conf:null,x.fiscal?'▸ Auditor fiscal: '+x.fiscal:null,x.situacao?'▸ Situação no Portal: '+x.situacao:null,'',
     '────────────────────────────','Consulta: Portal Único Siscomex › Declaração Única de Importação › Consultar Duimp.','',''].filter(l=>l!==null).filter((l,i,a)=>l!==''||a[i-1]!=='').join('\r\n');
   const bonito=lerMails().formato!=='simples';
   return {g,para,cc,assunto,corpo,bonito,href:'mailto:'+para+'?'+(cc?'cc='+encodeURIComponent(cc)+'&':'')+'subject='+encodeURIComponent(assunto)+(bonito?'':'&body='+encodeURIComponent(corpo))};
@@ -1039,7 +1039,7 @@ ${linha('Recinto',e(x.rec))}
 ${linha('URF de despacho',e(x.urf))}
 ${linha('Canal',chip)}
 ${linha('Desembaraço',chipD+(dd?` <span style="${F}font-weight:normal;color:#5f6787;font-size:13px">&nbsp;${e(fmt(dd).slice(0,10))} às ${e(fmt(dd).slice(11,16))}</span>`:''))}
-${linha('Tempo em conferência',e(conf))}
+${linha('Tempo do canal ao desembaraço',e(conf))}
 ${linha('Auditor fiscal',e(x.fiscal))}
 ${linha('Situação no Portal',e(x.situacao))}
 </table></td></tr>
